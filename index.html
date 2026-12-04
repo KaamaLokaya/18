@@ -21,6 +21,36 @@
 .top,main,footer{position:relative;z-index:1}.top{position:sticky;z-index:20}
 @media(prefers-reduced-motion:reduce){.fire-bg *,.fire-bg:before{animation:none!important}.fire-scene{opacity:.16}}
 
+/* Direct video upload & storage dashboard styles */
+.mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#110f15;padding:5px;border:1px solid var(--line);border-radius:14px;margin-bottom:4px}
+.mode-tab{min-height:38px;border:0;border-radius:10px;background:transparent;color:var(--soft);font-size:12.5px;font-weight:650;transition:.2s}
+.mode-tab:hover{color:#fff}
+.mode-tab.active{background:var(--grad);color:#fff;box-shadow:0 6px 18px #e6224938}
+.storage-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 13px;border-radius:12px;background:#141218;border:1px solid var(--line);font-size:12px}
+.storage-bar .badge-ok{color:#9be2b4}
+.storage-bar .badge-warn{color:#ffcb7d}
+.link-btn{background:none;border:0;padding:0;color:#ff7d93;font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.dropzone{border:1.5px dashed #ffffff2e;border-radius:15px;padding:22px 16px;text-align:center;background:#131118aa;transition:.2s;cursor:pointer}
+.dropzone:hover,.dropzone.dragover{border-color:#ff6c85;background:#f03e5d14}
+.dropzone b{display:block;font-size:14px;margin-bottom:4px;color:#fff}
+.dropzone small{color:var(--soft);font-size:12px}
+.file-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.file-summary strong{display:block;font-size:13px;overflow-wrap:anywhere;color:#fff}
+.file-summary span{font-size:12px;color:var(--soft)}
+.preview-wrap{background:#110f15;border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
+.preview-video{width:100%;max-height:220px;background:#000;border-radius:10px;display:block}
+.thumb-picker{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.thumb-mini{width:150px;aspect-ratio:16/10;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#0d0c10;margin-top:6px}
+.progress-box{background:#131118;border:1px solid #ff74853b;border-radius:14px;padding:13px;display:grid;gap:8px}
+.progress-head,.progress-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
+.progress-track{height:9px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:var(--grad);border-radius:99px;transition:width .15s linear}
+.item-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.setup-banner{border-color:#ff859944;background:linear-gradient(145deg,#2a141d,#161219);margin-bottom:20px}
+.setup-banner code{background:#0006;padding:2px 6px;border-radius:6px;color:#ff9bab;font-size:12px}
+details.adv-urls{border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:#121017}
+details.adv-urls summary{cursor:pointer;font-size:12px;color:#cbc2cb;font-weight:600}
+details.adv-urls[open] summary{margin-bottom:12px}
 </style>
 <!-- The advertisement unit is intentionally unchanged. -->
 <script data-cfasync="false" src="https://aarems.org/1/034e981722c990592e8e657a1f2b7f64"></script>
@@ -43,60 +73,1374 @@
 <section id="videoView" hidden><a href="#browse" id="backBrowse" class="back">← Back to browse</a><div id="videoContent"></div></section>
 <section id="vipView" hidden><div class="glass vip-box"><div class="pill"><span class="dot"></span> VIP Access</div><h1>Something special<br>is coming.</h1><p>We're working on a new experience. VIP access is coming soon.</p><a href="#browse" class="btn primary">Explore videos</a></div></section>
 <section id="feedbackView" hidden><div class="section-head"><div><div class="eyebrow">We’re listening</div><h1 class="page-title">Share your feedback</h1></div></div><div class="glass" style="max-width:680px"><p class="muted">Tell us what you think. Feedback is private to the admin.</p><form id="feedbackForm" class="stack"><div class="field"><label for="feedbackName">Name (optional)</label><input id="feedbackName" maxlength="80" placeholder="Your name"></div><div class="field"><label for="feedbackText">Your message</label><textarea id="feedbackText" maxlength="2000" required placeholder="Write your feedback here..."></textarea></div><div><button class="btn primary" type="submit">Send feedback ↗</button></div><div id="feedbackStatus" role="status"></div></form></div></section>
-<section id="dashboardView" hidden><div class="section-head"><div><div class="eyebrow">Control center</div><h1 class="page-title">Dashboard</h1></div><div id="adminState" class="status"><b></b>Not signed in</div></div><div id="loginPanel" class="glass" style="max-width:510px"><h2 style="margin-top:0">Admin sign in</h2><p class="muted" style="font-size:13px">For the site administrator only. Enter your admin username and passcode.</p><form id="loginForm" class="stack"><div class="field"><label for="email">Username</label><input id="email" type="text" autocomplete="username" spellcheck="false" required></div><div class="field"><label for="password">Passcode</label><input id="password" type="password" autocomplete="current-password" required></div><div><button class="btn primary" type="submit">Sign in →</button></div><div class="error" id="loginError" role="status"></div></form></div><div id="adminPanel" hidden><div class="toolbar" style="justify-content:space-between;margin:0 0 18px"><span class="muted">Manage your video library, sponsors and feedback.</span><button class="btn small" id="logout">Sign out</button></div><div class="split"><div class="stack"><div class="glass admin-section"><h3>Add a video</h3><form id="videoForm" class="stack"><div class="field"><label for="title">Video title *</label><input id="title" maxlength="160" required></div><div class="field"><label for="description">Description</label><textarea id="description" maxlength="3000" placeholder="About this video"></textarea></div><div class="two"><div class="field"><label for="category">Category</label><input id="category" maxlength="80" placeholder="e.g. Featured"></div><div class="field"><label for="tags">Tags</label><input id="tags" maxlength="300" placeholder="Comma-separated tags"></div></div><div class="field"><label for="thumbnail">Thumbnail URL</label><input id="thumbnail" type="url" placeholder="https://... (optional)"></div><div class="field"><label for="source">Video URL *</label><input id="source" type="url" required placeholder="https://.../video.mp4"><p class="hint">Direct HTTPS video file URL. This does not upload or host files.</p></div><div class="two"><div class="field"><label for="source720">720p URL (optional)</label><input id="source720" type="url" placeholder="https://..."></div><div class="field"><label for="source1080">1080p URL (optional)</label><input id="source1080" type="url" placeholder="https://..."></div></div><div class="field"><label for="downloadUrl">Download URL (optional)</label><input id="downloadUrl" type="url" placeholder="Defaults to the main video URL"></div><div><button class="btn primary" type="submit">Publish video +</button></div><div id="videoFormStatus" role="status"></div></form></div><div class="glass admin-section"><h3>Your videos</h3><div id="adminVideos" class="muted">No videos yet.</div></div></div><div class="stack" style="align-content:start"><div class="glass admin-section"><h3>Sponsor pages</h3><p class="hint" style="margin-bottom:14px">Visitors open a sponsor page before the download link appears.</p><form id="sponsorForm" class="stack"><div class="field"><label for="sponsorName">Sponsor name</label><input id="sponsorName" maxlength="100" required></div><div class="field"><label for="sponsorUrl">Sponsor page URL</label><input id="sponsorUrl" type="url" required placeholder="https://..."></div><div><button type="submit" class="btn">Add sponsor +</button></div><div id="sponsorStatus" role="status"></div></form><div class="line"></div><div id="adminSponsors" class="muted">No sponsor pages yet.</div></div><div class="glass admin-section"><h3>Feedback inbox</h3><div id="adminFeedback" class="muted">No feedback yet.</div></div></div></div></div></section>
+<section id="dashboardView" hidden>
+  <div class="section-head">
+    <div><div class="eyebrow">Control center</div><h1 class="page-title">Dashboard</h1></div>
+    <div id="adminState" class="status"><b></b>Not signed in</div>
+  </div>
+
+  <div id="firebaseSetupNotice" class="glass setup-banner" hidden>
+    <h3 style="margin:0 0 6px">⚡ Step 1 Required: Connect your new Firebase project</h3>
+    <p class="muted" style="margin:0;font-size:13px">Open <code>index.html</code> in any text editor, find <code>const firebaseConfig = { ... }</code> near the bottom, and replace the <code>PASTE_YOUR_...</code> placeholders with your new Firebase Web App keys. Follow <code>SETUP_GUIDE.md</code> for step-by-step instructions.</p>
+  </div>
+
+  <div id="loginPanel" class="glass" style="max-width:510px">
+    <h2 style="margin-top:0">Admin sign in</h2>
+    <p class="muted" style="font-size:13px">For the site administrator only. Sign in with the admin email and password from your Firebase Authentication users list.</p>
+    <form id="loginForm" class="stack">
+      <div class="field"><label for="email">Admin email</label><input id="email" type="email" autocomplete="username" spellcheck="false" placeholder="admin@yourdomain.com" required></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <div><button class="btn primary" type="submit">Sign in →</button></div>
+      <div class="error" id="loginError" role="status"></div>
+    </form>
+  </div>
+
+  <div id="adminPanel" hidden>
+    <div class="toolbar" style="justify-content:space-between;margin:0 0 18px">
+      <span class="muted">Signed in as <strong id="signedInEmail" style="color:#fff"></strong> · Upload videos, manage sponsors &amp; read feedback.</span>
+      <button class="btn small" id="logout" type="button">Sign out</button>
+    </div>
+
+    <div class="split">
+      <div class="stack" style="align-content:start">
+        <div class="glass admin-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
+            <h3 id="videoFormTitle" style="margin:0">Add a video</h3>
+            <button class="btn small" id="cancelEditBtn" type="button" hidden>Cancel edit</button>
+          </div>
+
+          <div class="mode-tabs" role="tablist" aria-label="Video source mode">
+            <button type="button" class="mode-tab active" id="tabUpload">⬆ Direct Upload File (Free)</button>
+            <button type="button" class="mode-tab" id="tabUrl">🔗 Paste Video URL</button>
+          </div>
+
+          <form id="videoForm" class="stack" style="margin-top:14px">
+            <div class="field"><label for="title">Video title *</label><input id="title" maxlength="160" required placeholder="Enter video title"></div>
+            <div class="field"><label for="description">Description</label><textarea id="description" maxlength="3000" placeholder="About this video"></textarea></div>
+            <div class="two">
+              <div class="field"><label for="category">Category</label><input id="category" maxlength="80" placeholder="e.g. Featured"></div>
+              <div class="field"><label for="tags">Tags</label><input id="tags" maxlength="300" placeholder="Comma-separated tags"></div>
+            </div>
+
+            <!-- DIRECT FILE UPLOAD PANE -->
+            <div id="directUploadPane" class="stack">
+              <div class="storage-bar">
+                <span id="storageStatusText" class="badge-warn">⚙ Direct upload storage not configured yet</span>
+                <button type="button" class="link-btn" id="jumpStorageBtn">Storage settings →</button>
+              </div>
+
+              <div class="field">
+                <label>Video file *</label>
+                <input id="videoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>
+                <div id="videoDropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop a video file">
+                  <div id="videoDropPrompt">
+                    <b>⬆ Tap to select or drag &amp; drop video file</b>
+                    <small>Supports MP4, WebM, MOV · Direct cloud upload with progress</small>
+                  </div>
+                  <div id="videoFileSummary" class="file-summary" hidden>
+                    <div>
+                      <strong id="videoFileName"></strong>
+                      <span id="videoFileMeta"></span>
+                    </div>
+                    <button type="button" class="btn small" id="clearVideoFileBtn">✕ Remove</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="localPreviewWrap" class="preview-wrap" hidden>
+                <video id="localVideoPreview" class="preview-video" controls muted playsinline preload="metadata"></video>
+                <div class="thumb-picker" style="justify-content:space-between">
+                  <span class="hint">Scrub video &amp; capture any frame as cover image:</span>
+                  <button type="button" class="btn small" id="captureFrameBtn">📸 Use current frame as thumbnail</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Thumbnail cover image (optional)</label>
+                <input id="thumbFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+                <div class="thumb-picker">
+                  <button type="button" class="btn small" id="pickThumbBtn">🖼 Upload custom image</button>
+                  <button type="button" class="btn small" id="clearThumbBtn" hidden>✕ Reset</button>
+                  <span id="thumbStatusText" class="hint">Auto-generated from video if left empty</span>
+                </div>
+                <img id="thumbPreviewImg" class="thumb-mini" alt="Thumbnail preview" hidden>
+              </div>
+
+              <details class="adv-urls">
+                <summary>Optional: Extra quality URLs (720p / 1080p) or custom download link</summary>
+                <div class="stack" style="margin-top:10px">
+                  <div class="two">
+                    <div class="field"><label for="upSource720">720p URL (optional)</label><input id="upSource720" type="url" placeholder="https://..."></div>
+                    <div class="field"><label for="upSource1080">1080p URL (optional)</label><input id="upSource1080" type="url" placeholder="https://..."></div>
+                  </div>
+                  <div class="field"><label for="upDownloadUrl">Custom Download URL (optional)</label><input id="upDownloadUrl" type="url" placeholder="Auto-filled from uploaded video"></div>
+                </div>
+              </details>
+            </div>
+
+            <!-- PASTE EXTERNAL URL PANE -->
+            <div id="urlFieldsPane" class="stack" hidden>
+              <div class="field"><label for="thumbnail">Thumbnail URL (optional)</label><input id="thumbnail" type="url" placeholder="https://...jpg"></div>
+              <div class="field"><label for="source">Video URL *</label><input id="source" type="url" placeholder="https://.../video.mp4"><p class="hint">Direct HTTPS video file URL (.mp4 / .webm).</p></div>
+              <div class="two">
+                <div class="field"><label for="source720">720p URL (optional)</label><input id="source720" type="url" placeholder="https://..."></div>
+                <div class="field"><label for="source1080">1080p URL (optional)</label><input id="source1080" type="url" placeholder="https://..."></div>
+              </div>
+              <div class="field"><label for="downloadUrl">Download URL (optional)</label><input id="downloadUrl" type="url" placeholder="Defaults to the main video URL"></div>
+            </div>
+
+            <!-- LIVE UPLOAD PROGRESS -->
+            <div id="uploadProgressBox" class="progress-box" hidden>
+              <div class="progress-head">
+                <strong id="uploadStageText">Uploading video…</strong>
+                <span id="uploadPercentText">0%</span>
+              </div>
+              <div class="progress-track"><div id="uploadProgressBar" class="progress-fill"></div></div>
+              <div class="progress-foot">
+                <span id="uploadBytesText" class="hint">0 MB / 0 MB</span>
+                <button type="button" class="btn small" id="cancelUploadBtn">Cancel</button>
+              </div>
+            </div>
+
+            <div><button class="btn primary" type="submit" id="publishBtn">⬆ Upload &amp; Publish Video</button></div>
+            <div id="videoFormStatus" role="status"></div>
+          </form>
+        </div>
+
+        <div class="glass admin-section">
+          <h3>Your videos</h3>
+          <div id="adminVideos" class="muted">No videos yet.</div>
+        </div>
+      </div>
+
+      <div class="stack" style="align-content:start">
+        <div class="glass admin-section" id="storageSettingsCard">
+          <h3>Direct upload storage (Free)</h3>
+          <p class="hint" style="margin-bottom:14px">Connect a free cloud media host once. Saved privately in your Firestore database so public visitors never see your upload preset.</p>
+          <form id="storageConfigForm" class="stack">
+            <div class="field">
+              <label for="uploadProvider">Free upload method</label>
+              <select id="uploadProvider">
+                <option value="cloudinary">Cloudinary — 100% Free, No Credit Card (Up to 100 MB/video)</option>
+                <option value="r2_worker">Cloudflare R2 Worker — Free 10 GB + Unlimited Bandwidth (Large videos)</option>
+                <option value="firebase">Firebase Cloud Storage — Requires Firebase Blaze Plan (5 GB free tier)</option>
+              </select>
+            </div>
+
+            <div id="cloudinaryFields" class="stack">
+              <div class="field">
+                <label for="cldCloudName">Cloudinary Cloud Name *</label>
+                <input id="cldCloudName" placeholder="e.g. dxyz123abc" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="cldUploadPreset">Unsigned Upload Preset *</label>
+                <input id="cldUploadPreset" placeholder="e.g. video_unsigned" autocomplete="off" spellcheck="false">
+                <p class="hint">In Cloudinary → Settings → Upload → Upload Presets → Add Preset (Signing Mode: <b>Unsigned</b>).</p>
+              </div>
+              <div class="field">
+                <label for="cldFolder">Asset Folder (optional)</label>
+                <input id="cldFolder" placeholder="videos" value="videos">
+              </div>
+            </div>
+
+            <div id="r2Fields" class="stack" hidden>
+              <div class="field">
+                <label for="r2WorkerUrl">Cloudflare Worker URL *</label>
+                <input id="r2WorkerUrl" type="url" placeholder="https://my-video-uploader.workers.dev">
+              </div>
+              <div class="field">
+                <label for="r2WorkerToken">Upload Secret Token *</label>
+                <input id="r2WorkerToken" type="password" autocomplete="new-password" placeholder="Secret token set in your Worker">
+                <p class="hint">Supports multi-GB chunked video uploads with $0 streaming bandwidth fees. See <code>SETUP_GUIDE.md</code>.</p>
+              </div>
+            </div>
+
+            <div id="firebaseStorageFields" class="stack" hidden>
+              <p class="hint">Uploads directly to your <code>firebaseConfig.storageBucket</code>. Note: Google requires upgrading your Firebase project to the Blaze plan (free up to 5 GB storage in US regions) to enable Firebase Storage.</p>
+            </div>
+
+            <div><button type="submit" class="btn">Save storage settings ✓</button></div>
+            <div id="storageConfigStatus" role="status"></div>
+          </form>
+        </div>
+
+        <div class="glass admin-section">
+          <h3>Sponsor pages</h3>
+          <p class="hint" style="margin-bottom:14px">Visitors open a sponsor page before the download link appears.</p>
+          <form id="sponsorForm" class="stack">
+            <div class="field"><label for="sponsorName">Sponsor name</label><input id="sponsorName" maxlength="100" required></div>
+            <div class="field"><label for="sponsorUrl">Sponsor page URL</label><input id="sponsorUrl" type="url" required placeholder="https://..."></div>
+            <div><button type="submit" class="btn">Add sponsor +</button></div>
+            <div id="sponsorStatus" role="status"></div>
+          </form>
+          <div class="line"></div>
+          <div id="adminSponsors" class="muted">No sponsor pages yet.</div>
+        </div>
+
+        <div class="glass admin-section">
+          <h3>Feedback inbox</h3>
+          <div id="adminFeedback" class="muted">No feedback yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 </main>
 <footer class="footer"><div class="wrap"><span>© <span id="year"></span> KaamaLokaya · Adults only</span><span>Made for discovery. Please browse responsibly.</span></div></footer><div id="toast" class="toast" role="status" hidden></div>
-<!-- Firebase compat SDKs. A Firebase project must be configured below. -->
+<!-- Firebase compat SDKs (App, Auth, Firestore, Storage, Analytics) -->
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
 <script defer>
 'use strict';
-// Firebase web app config for the kaamalokaya-eb360 project. See the setup guide for required rules and admin setup.
+
+// ============================================================================
+// STEP 1: FIREBASE WEB APP CONFIG (Project: my-video-sit-e)
+// ============================================================================
 const firebaseConfig = {
-  apiKey: "AIzaSyDt66UOx2YuxX7oMe-ZmZ7M8VXeNcodehM",
-  authDomain: "kaamalokaya-eb360.firebaseapp.com",
-  projectId: "kaamalokaya-eb360",
-  storageBucket: "kaamalokaya-eb360.firebasestorage.app",
-  messagingSenderId: "293487616063",
-  appId: "1:293487616063:web:a4013940ae8f6753e4588a",
-  measurementId: "G-D3XD67PS4E"
+  apiKey: "AIzaSyAB_YroIHGV_4hTTJAPmpOo2tRzsMabnNg",
+  authDomain: "my-video-sit-e.firebaseapp.com",
+  projectId: "my-video-sit-e",
+  storageBucket: "my-video-sit-e.firebasestorage.app",
+  messagingSenderId: "537829989432",
+  appId: "1:537829989432:web:09475b49e64a6206639acd",
+  measurementId: "G-45MV03KTBD"
 };
-// The visible username is not an email inbox. Firebase requires an email-shaped identifier.
-const ADMIN_USERNAME = 'ligertheprime@gmail.com';
-const FIREBASE_ADMIN_IDENTIFIER = 'kaamalokaya-admin@example.invalid';
+
+// ============================================================================
+// STEP 2: ADMIN EMAIL (Matches Firebase Authentication -> Users)
+// Note: Your password is stored securely inside Firebase Authentication and is
+// intentionally NEVER placed in frontend code.
+// ============================================================================
+const ADMIN_EMAIL = "adire7002@gmail.com";
+
+// ============================================================================
+// STEP 3: OPTIONAL DEFAULT UPLOAD CONFIG
+// Tip: You can leave these blank here and configure them right inside your
+// site's Admin Dashboard -> "Direct upload storage (Free)"!
+// ============================================================================
+const DEFAULT_UPLOAD_CONFIG = {
+  provider: "cloudinary", // "cloudinary" | "r2_worker" | "firebase"
+  cloudName: "",
+  uploadPreset: "",
+  folder: "videos",
+  workerUrl: "",
+  workerToken: ""
+};
+
 const $ = id => document.getElementById(id);
-let db=null,auth=null,videos=[],sponsors=[],feedback=[],unsubs=[],currentVideo=null,unlockIds=new Set();
-let catalogReady=false, catalogError='';
-const safeURL = s => { try { const u=new URL(String(s)); return ['http:','https:'].includes(u.protocol)?u.href:''; } catch { return ''; } };
-const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
-const message=(node,text,ok=false)=>{node.className=ok?'success':'error';node.textContent=text};
-let toastTimer;function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3300)}
-function blank(container,title,detail){container.replaceChildren();const box=el('div','empty');box.append(el('b','',title),el('p','',detail));container.append(box)}
-function normal(s){return String(s||'').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
-function editDistance(a,b){if(Math.abs(a.length-b.length)>2)return 3;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=next}return prev[b.length]}
-function searchScore(v,q){if(!q)return 1;let text=normal([v.title,v.description,v.category,v.tags].join(' '));if(text.includes(q))return 100;let terms=q.split(' '),words=text.split(' ');let score=0;for(const t of terms){if(words.some(w=>w.startsWith(t))){score+=5;continue}if(t.length>=4 && words.some(w=>editDistance(t,w)<=1)){score+=2;continue}return 0}return score}
-function renderCatalog(){let q=normal($('search').value),matches=videos.map(v=>({v,score:searchScore(v,q)})).filter(x=>x.score).sort((a,b)=>b.score-a.score);$('videoCount').textContent=catalogReady?`${matches.length} ${matches.length===1?'video':'videos'}`:'';let out=$('catalog');out.replaceChildren();if(!catalogReady){blank(out,catalogError?'Unable to load videos':'Loading videos…',catalogError||'');return}if(!matches.length){blank(out,q?'No results found':'Your next watch is on its way',q?'Try another word, category, or spelling.':'There are no videos yet. Check back soon.');return}for(const {v} of matches){let a=el('a','card');a.href='?v='+encodeURIComponent(v.id);let thumb=el('div','thumb');let url=safeURL(v.thumbnail);if(url){let image=el('img');image.src=url;image.alt='';image.loading='lazy';image.onerror=()=>image.remove();thumb.append(image)}thumb.append(el('span','play','▶'));let body=el('div','card-body');body.append(el('h3','',v.title||'Untitled'),el('p','',v.category||'Video'));a.append(thumb,body);out.append(a)}}
-function getPage(){if(new URL(location.href).searchParams.has('v'))return 'video';let h=location.hash.slice(1);return ['browse','feedback','dashboard','vip'].includes(h)?h:'home'}
-function route(){let page=getPage();for(let id of ['homeView','videoView','vipView','feedbackView','dashboardView'])$(id).hidden=true;let view=page==='browse'||page==='home'?'homeView':page+'View';$(view).hidden=false;document.querySelectorAll('[data-nav]').forEach(n=>n.classList.toggle('active',n.dataset.nav===page));if(page==='video')renderVideo();if(page==='browse')requestAnimationFrame(()=>$('browse').scrollIntoView({behavior:'smooth'}));else window.scrollTo({top:0});}
-function clearVideo(){let old=document.querySelector('#videoContent video');if(old){old.pause();old.removeAttribute('src');old.load()}}
-function renderVideo(){clearVideo();let id=new URL(location.href).searchParams.get('v');let v=videos.find(x=>x.id===id);const out=$('videoContent');out.replaceChildren();if(!catalogReady){blank(out,catalogError?'Unable to load video':'Loading video…',catalogError||'');return}if(!v){blank(out,'Video not found','This link may be invalid or the video may have been removed.');return}currentVideo=v;let detail=el('div','video-detail');let player=el('video','video');player.controls=true;player.playsInline=true;player.preload='metadata';if(safeURL(v.thumbnail))player.poster=safeURL(v.thumbnail);const sources=[{label:'Default',url:safeURL(v.source)},{label:'720p',url:safeURL(v.source720)},{label:'1080p',url:safeURL(v.source1080)}].filter(x=>x.url);if(sources.length)player.src=sources[0].url;detail.append(player);let toolbar=el('div','toolbar');if(sources.length>1){let quality=el('select');quality.setAttribute('aria-label','Video quality');for(let s of sources){let option=el('option','',s.label);option.value=s.url;quality.append(option)}quality.addEventListener('change',()=>{let time=player.currentTime,playing=!player.paused,rate=player.playbackRate;player.src=quality.value;player.load();player.addEventListener('loadedmetadata',()=>{if(Number.isFinite(time))player.currentTime=Math.min(time,player.duration||time);player.playbackRate=rate;if(playing)player.play().catch(()=>{})},{once:true})});toolbar.append(quality)}let speed=el('select');speed.setAttribute('aria-label','Playback speed');for(let s of [.5,.75,1,1.25,1.5,2]){let opt=el('option','',s+'× speed');opt.value=s;if(s===1)opt.selected=true;speed.append(opt)}speed.onchange=()=>player.playbackRate=Number(speed.value);toolbar.append(speed);if(document.pictureInPictureEnabled){let pip=el('button','btn small','Picture in picture');pip.onclick=()=>player.requestPictureInPicture().catch(()=>toast('Picture in picture is not available for this video.'));toolbar.append(pip)}let fullscreen=el('button','btn small','⛶ Fullscreen');fullscreen.onclick=()=>{if(player.requestFullscreen)player.requestFullscreen().catch(()=>toast('Use the player’s fullscreen control.'));else if(player.webkitEnterFullscreen)player.webkitEnterFullscreen();else toast('Use the player’s fullscreen control.')};toolbar.append(fullscreen);let share=el('button','btn small','↗ Share');share.onclick=async()=>{let link=location.origin+location.pathname+'?v='+encodeURIComponent(v.id);try{if(navigator.share)await navigator.share({title:v.title,url:link});else{await navigator.clipboard.writeText(link);toast('Video link copied')}}catch(e){if(e.name!=='AbortError')toast('Copy the link from your address bar.')}};toolbar.append(share);detail.append(toolbar,el('h1','',v.title||'Untitled'));if(v.category)detail.append(el('span','tag',v.category));if(v.description)detail.append(el('p','muted',v.description));let box=el('div','glass');box.style.marginTop='24px';box.append(el('h3','','Download this video'),el('p','hint','Open a sponsor page to reveal the download link.'));let actions=el('div','toolbar');let download=safeURL(v.downloadUrl)||safeURL(v.source);if(unlockIds.has(v.id)){let link=el('a','btn primary','↓ Download video');link.href=download;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('download','');actions.append(link);box.append(el('p','hint','Your browser or file host may open the video instead of downloading it.'))}else if(sponsors.length){let sponsor=sponsors[0];let button=el('button','btn primary','Visit '+(sponsor.name||'sponsor')+' ↗');button.onclick=()=>{let u=safeURL(sponsor.url);if(!u){toast('Sponsor link is invalid.');return}window.open(u,'_blank','noopener');/* Browsers may block the page; noopener prevents reliable popup detection. */unlockIds.add(v.id);let link=el('a','btn primary','↓ Download video');link.href=download;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('download','');actions.replaceChildren(link);box.append(el('p','hint','Your browser or file host may open the video instead of downloading it.'));toast('If the sponsor page was blocked, allow popups. Your download link is ready.')};actions.append(button)}else actions.append(el('span','hint','Download unlock is unavailable until an admin adds a sponsor.'));box.append(actions);detail.append(box);out.append(detail)}
-function cleanRoute(){if(new URL(location.href).searchParams.has('v')){history.pushState({},'',location.pathname+location.hash);clearVideo()}}
-$('backBrowse').onclick=e=>{e.preventDefault();history.pushState({},'',location.pathname+'#browse');clearVideo();route()};document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{cleanRoute();if(location.hash===a.getAttribute('href'))setTimeout(route,0)}));window.addEventListener('hashchange',route);window.addEventListener('popstate',route);
-$('search').addEventListener('input',renderCatalog);$('year').textContent=new Date().getFullYear();
-try{if(sessionStorage.getItem('kl_age')!=='yes')$('gate').hidden=false}catch(e){$('gate').hidden=false}$('enter').onclick=()=>{try{sessionStorage.setItem('kl_age','yes')}catch(e){}$('gate').hidden=true};
-function listItem(parent,title,subtitle,onDelete){let item=el('div','item');let info=el('div');info.append(el('strong','',title),el('p','',subtitle));item.append(info);if(onDelete){let del=el('button','btn small','Delete');del.onclick=onDelete;item.append(del)}parent.append(item)}
-async function removeDoc(collection,id){if(!confirm('Delete this item? This cannot be undone.'))return;try{await db.collection(collection).doc(id).delete();toast('Deleted.')}catch(e){toast('Could not delete: '+e.message)}}
-function renderAdmin(){let av=$('adminVideos'),as=$('adminSponsors'),af=$('adminFeedback');av.replaceChildren();as.replaceChildren();af.replaceChildren();if(!videos.length)av.textContent='No videos yet.';for(let v of videos)listItem(av,v.title||'Untitled',v.category||'Video',()=>removeDoc('videos',v.id));if(!sponsors.length)as.textContent='No sponsor pages yet.';for(let s of sponsors)listItem(as,s.name||'Sponsor',s.url||'',()=>removeDoc('sponsors',s.id));if(!feedback.length)af.textContent='No feedback yet.';for(let f of feedback){let item=el('div','item'),info=el('div');info.append(el('strong','',f.name||'Anonymous'),el('p','',f.message||''));item.append(info);af.append(item)}}
-function watchAdmin(){unsubs.forEach(f=>f());unsubs=[];feedback=[];if(!auth||!auth.currentUser||(auth.currentUser.email||'').toLowerCase()!==FIREBASE_ADMIN_IDENTIFIER){$('loginPanel').hidden=false;$('adminPanel').hidden=true;$('adminState').className='status';$('adminState').innerHTML='<b></b>Not signed in';return}$('loginPanel').hidden=true;$('adminPanel').hidden=false;$('adminState').className='status online';$('adminState').innerHTML='<b></b>Signed in as admin';unsubs.push(db.collection('feedback').onSnapshot(s=>{feedback=s.docs.map(d=>({id:d.id,...d.data()}));feedback.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));renderAdmin()},e=>{$('adminFeedback').textContent='Unable to load feedback: '+e.message}));renderAdmin()}
-$('loginForm').onsubmit=async e=>{e.preventDefault();message($('loginError'),'');if(!auth){message($('loginError'),'Firebase is not configured yet. Follow the setup guide.');return}let email=$('email').value.trim().toLowerCase();if(email!==ADMIN_USERNAME){message($('loginError'),'This dashboard is for the administrator only.');return}try{await auth.signInWithEmailAndPassword(FIREBASE_ADMIN_IDENTIFIER,$('password').value);$('password').value=''}catch(err){message($('loginError'),'Sign-in failed. Check the username, passcode, and Firebase setup.')}};
-$('logout').onclick=async()=>{if(auth)await auth.signOut()};
-$('feedbackForm').onsubmit=async e=>{e.preventDefault();if(!db){message($('feedbackStatus'),'Firebase is not configured yet.');return}let name=$('feedbackName').value.trim(),msg=$('feedbackText').value.trim();if(!msg){message($('feedbackStatus'),'Please enter a message.');return}try{await db.collection('feedback').add({name,message:msg,createdAt:firebase.firestore.FieldValue.serverTimestamp()});e.target.reset();message($('feedbackStatus'),'Thank you — your feedback has been sent.',true)}catch(err){message($('feedbackStatus'),'Could not send feedback. Check Firebase setup and rules.')}};
-function requireAdmin(){return db&&auth&&auth.currentUser&&(auth.currentUser.email||'').toLowerCase()===FIREBASE_ADMIN_IDENTIFIER}
-$('videoForm').onsubmit=async e=>{e.preventDefault();if(!requireAdmin()){message($('videoFormStatus'),'Sign in as admin first.');return}let data={title:$('title').value.trim(),description:$('description').value.trim(),category:$('category').value.trim(),tags:$('tags').value.trim(),thumbnail:$('thumbnail').value.trim(),source:$('source').value.trim(),source720:$('source720').value.trim(),source1080:$('source1080').value.trim(),downloadUrl:$('downloadUrl').value.trim()};if(!data.title||!safeURL(data.source)||['thumbnail','source720','source1080','downloadUrl'].some(k=>data[k]&&!safeURL(data[k]))){message($('videoFormStatus'),'Please provide a title and valid HTTP(S) URLs.');return}try{await db.collection('videos').add({...data,createdAt:firebase.firestore.FieldValue.serverTimestamp()});e.target.reset();message($('videoFormStatus'),'Video published and available across devices.',true)}catch(err){message($('videoFormStatus'),'Could not publish: '+err.message)}};
-$('sponsorForm').onsubmit=async e=>{e.preventDefault();if(!requireAdmin()){message($('sponsorStatus'),'Sign in as admin first.');return}let name=$('sponsorName').value.trim(),url=safeURL($('sponsorUrl').value.trim());if(!name||!url){message($('sponsorStatus'),'Please enter a name and valid HTTP(S) URL.');return}try{await db.collection('sponsors').add({name,url,createdAt:firebase.firestore.FieldValue.serverTimestamp()});e.target.reset();message($('sponsorStatus'),'Sponsor added.',true)}catch(err){message($('sponsorStatus'),'Could not add sponsor: '+err.message)}};
-function start(){route();if(!window.firebase||!firebaseConfig.apiKey||firebaseConfig.apiKey.startsWith('PASTE_')){catalogError='Firebase is not configured. Follow the setup guide to connect the library.';renderCatalog();if(getPage()==='video')renderVideo();return}try{firebase.initializeApp(firebaseConfig);if(firebase.analytics&&typeof firebase.analytics.isSupported==='function'){firebase.analytics.isSupported().then(ok=>{if(ok)firebase.analytics()}).catch(err=>console.warn('Analytics unavailable:',err.message))}db=firebase.firestore();auth=firebase.auth();auth.onAuthStateChanged(watchAdmin);db.collection('videos').onSnapshot(s=>{videos=s.docs.map(d=>({id:d.id,...d.data()}));videos.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));catalogReady=true;catalogError='';renderCatalog();renderAdmin();if(getPage()==='video')renderVideo()},e=>{catalogReady=false;catalogError='Could not load the library. Check the Firebase configuration and Firestore rules.';renderCatalog();if(getPage()==='video')renderVideo()});db.collection('sponsors').onSnapshot(s=>{sponsors=s.docs.map(d=>({id:d.id,...d.data()}));sponsors.sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));renderAdmin();if(getPage()==='video')renderVideo()},e=>console.warn('Could not load sponsors:',e.message))}catch(err){catalogError='Firebase could not start. Check the setup guide and configuration.';renderCatalog();if(getPage()==='video')renderVideo();console.error(err)}}
-document.addEventListener('DOMContentLoaded',start);
+let db = null, auth = null, storage = null;
+let videos = [], sponsors = [], feedback = [], unsubs = [], currentVideo = null, unlockIds = new Set();
+let catalogReady = false, catalogError = '';
+let uploadConfig = { ...DEFAULT_UPLOAD_CONFIG };
+let uploadMode = 'upload'; // 'upload' | 'url'
+let selectedVideoFile = null, selectedThumbBlob = null, selectedThumbName = '', localPreviewUrl = '', thumbPreviewUrl = '';
+let activeCancelUpload = null, isUploading = false, editingVideoId = null;
+
+const safeURL = s => { try { const u = new URL(String(s)); return ['http:', 'https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } };
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const message = (node, text, ok = false) => { node.className = ok ? 'success' : 'error'; node.textContent = text; };
+const formatMB = bytes => (bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 1 : 2) + ' MB';
+
+let toastTimer;
+function toast(s) {
+  $('toast').textContent = s;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').hidden = true, 3400);
+}
+
+function blank(container, title, detail) {
+  container.replaceChildren();
+  const box = el('div', 'empty');
+  box.append(el('b', '', title), el('p', '', detail));
+  container.append(box);
+}
+
+function normal(s) {
+  return String(s || '').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, prev[j] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = next;
+  }
+  return prev[b.length];
+}
+
+function searchScore(v, q) {
+  if (!q) return 1;
+  let text = normal([v.title, v.description, v.category, v.tags].join(' '));
+  if (text.includes(q)) return 100;
+  let terms = q.split(' '), words = text.split(' ');
+  let score = 0;
+  for (const t of terms) {
+    if (words.some(w => w.startsWith(t))) { score += 5; continue; }
+    if (t.length >= 4 && words.some(w => editDistance(t, w) <= 1)) { score += 2; continue; }
+    return 0;
+  }
+  return score;
+}
+
+function renderCatalog() {
+  let q = normal($('search').value);
+  let matches = videos.map(v => ({ v, score: searchScore(v, q) })).filter(x => x.score).sort((a, b) => b.score - a.score);
+  $('videoCount').textContent = catalogReady ? `${matches.length} ${matches.length === 1 ? 'video' : 'videos'}` : '';
+  let out = $('catalog');
+  out.replaceChildren();
+  if (!catalogReady) { blank(out, catalogError ? 'Unable to load videos' : 'Loading videos…', catalogError || ''); return; }
+  if (!matches.length) {
+    blank(out, q ? 'No results found' : 'Your next watch is on its way', q ? 'Try another word, category, or spelling.' : 'There are no videos yet. Check back soon.');
+    return;
+  }
+  for (const { v } of matches) {
+    let a = el('a', 'card');
+    a.href = '?v=' + encodeURIComponent(v.id);
+    let thumb = el('div', 'thumb');
+    let url = safeURL(v.thumbnail);
+    if (url) {
+      let image = el('img');
+      image.src = url;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.onerror = () => image.remove();
+      thumb.append(image);
+    }
+    thumb.append(el('span', 'play', '▶'));
+    let body = el('div', 'card-body');
+    body.append(el('h3', '', v.title || 'Untitled'), el('p', '', v.category || 'Video'));
+    a.append(thumb, body);
+    out.append(a);
+  }
+}
+
+function getPage() {
+  if (new URL(location.href).searchParams.has('v')) return 'video';
+  let h = location.hash.slice(1);
+  return ['browse', 'feedback', 'dashboard', 'vip'].includes(h) ? h : 'home';
+}
+
+function route() {
+  let page = getPage();
+  for (let id of ['homeView', 'videoView', 'vipView', 'feedbackView', 'dashboardView']) $(id).hidden = true;
+  let view = page === 'browse' || page === 'home' ? 'homeView' : page + 'View';
+  $(view).hidden = false;
+  document.querySelectorAll('[data-nav]').forEach(n => n.classList.toggle('active', n.dataset.nav === page));
+  if (page === 'video') renderVideo();
+  if (page === 'browse') requestAnimationFrame(() => $('browse').scrollIntoView({ behavior: 'smooth' }));
+  else window.scrollTo({ top: 0 });
+}
+
+function clearVideo() {
+  let old = document.querySelector('#videoContent video');
+  if (old) { old.pause(); old.removeAttribute('src'); old.load(); }
+}
+
+function renderVideo() {
+  clearVideo();
+  let id = new URL(location.href).searchParams.get('v');
+  let v = videos.find(x => x.id === id);
+  const out = $('videoContent');
+  out.replaceChildren();
+  if (!catalogReady) { blank(out, catalogError ? 'Unable to load video' : 'Loading video…', catalogError || ''); return; }
+  if (!v) { blank(out, 'Video not found', 'This link may be invalid or the video may have been removed.'); return; }
+  currentVideo = v;
+  let detail = el('div', 'video-detail');
+  let player = el('video', 'video');
+  player.controls = true;
+  player.playsInline = true;
+  player.preload = 'metadata';
+  if (safeURL(v.thumbnail)) player.poster = safeURL(v.thumbnail);
+  const sources = [
+    { label: 'Default', url: safeURL(v.source) },
+    { label: '720p', url: safeURL(v.source720) },
+    { label: '1080p', url: safeURL(v.source1080) }
+  ].filter(x => x.url);
+  if (sources.length) player.src = sources[0].url;
+  detail.append(player);
+
+  let toolbar = el('div', 'toolbar');
+  if (sources.length > 1) {
+    let quality = el('select');
+    quality.setAttribute('aria-label', 'Video quality');
+    for (let s of sources) {
+      let option = el('option', '', s.label);
+      option.value = s.url;
+      quality.append(option);
+    }
+    quality.addEventListener('change', () => {
+      let time = player.currentTime, playing = !player.paused, rate = player.playbackRate;
+      player.src = quality.value;
+      player.load();
+      player.addEventListener('loadedmetadata', () => {
+        if (Number.isFinite(time)) player.currentTime = Math.min(time, player.duration || time);
+        player.playbackRate = rate;
+        if (playing) player.play().catch(() => {});
+      }, { once: true });
+    });
+    toolbar.append(quality);
+  }
+
+  let speed = el('select');
+  speed.setAttribute('aria-label', 'Playback speed');
+  for (let s of [0.5, 0.75, 1, 1.25, 1.5, 2]) {
+    let opt = el('option', '', s + '× speed');
+    opt.value = s;
+    if (s === 1) opt.selected = true;
+    speed.append(opt);
+  }
+  speed.onchange = () => player.playbackRate = Number(speed.value);
+  toolbar.append(speed);
+
+  if (document.pictureInPictureEnabled) {
+    let pip = el('button', 'btn small', 'Picture in picture');
+    pip.onclick = () => player.requestPictureInPicture().catch(() => toast('Picture in picture is not available for this video.'));
+    toolbar.append(pip);
+  }
+
+  let fullscreen = el('button', 'btn small', '⛶ Fullscreen');
+  fullscreen.onclick = () => {
+    if (player.requestFullscreen) player.requestFullscreen().catch(() => toast('Use the player’s fullscreen control.'));
+    else if (player.webkitEnterFullscreen) player.webkitEnterFullscreen();
+    else toast('Use the player’s fullscreen control.');
+  };
+  toolbar.append(fullscreen);
+
+  let share = el('button', 'btn small', '↗ Share');
+  share.onclick = async () => {
+    let link = location.origin + location.pathname + '?v=' + encodeURIComponent(v.id);
+    try {
+      if (navigator.share) await navigator.share({ title: v.title, url: link });
+      else { await navigator.clipboard.writeText(link); toast('Video link copied'); }
+    } catch (e) {
+      if (e.name !== 'AbortError') toast('Copy the link from your address bar.');
+    }
+  };
+  toolbar.append(share);
+
+  detail.append(toolbar, el('h1', '', v.title || 'Untitled'));
+  if (v.category) detail.append(el('span', 'tag', v.category));
+  if (v.description) detail.append(el('p', 'muted', v.description));
+
+  let box = el('div', 'glass');
+  box.style.marginTop = '24px';
+  box.append(el('h3', '', 'Download this video'), el('p', 'hint', 'Open a sponsor page to reveal the download link.'));
+  let actions = el('div', 'toolbar');
+  let download = safeURL(v.downloadUrl) || safeURL(v.source);
+  if (unlockIds.has(v.id)) {
+    let link = el('a', 'btn primary', '↓ Download video');
+    link.href = download;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('download', '');
+    actions.append(link);
+    box.append(el('p', 'hint', 'Your browser or file host may open the video instead of downloading it.'));
+  } else if (sponsors.length) {
+    let sponsor = sponsors[0];
+    let button = el('button', 'btn primary', 'Visit ' + (sponsor.name || 'sponsor') + ' ↗');
+    button.onclick = () => {
+      let u = safeURL(sponsor.url);
+      if (!u) { toast('Sponsor link is invalid.'); return; }
+      window.open(u, '_blank', 'noopener');
+      unlockIds.add(v.id);
+      let link = el('a', 'btn primary', '↓ Download video');
+      link.href = download;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('download', '');
+      actions.replaceChildren(link);
+      box.append(el('p', 'hint', 'Your browser or file host may open the video instead of downloading it.'));
+      toast('If the sponsor page was blocked, allow popups. Your download link is ready.');
+    };
+    actions.append(button);
+  } else {
+    actions.append(el('span', 'hint', 'Download unlock is unavailable until an admin adds a sponsor.'));
+  }
+  box.append(actions);
+  detail.append(box);
+  out.append(detail);
+}
+
+function cleanRoute() {
+  if (new URL(location.href).searchParams.has('v')) {
+    history.pushState({}, '', location.pathname + location.hash);
+    clearVideo();
+  }
+}
+
+$('backBrowse').onclick = e => {
+  e.preventDefault();
+  history.pushState({}, '', location.pathname + '#browse');
+  clearVideo();
+  route();
+};
+document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => {
+  cleanRoute();
+  if (location.hash === a.getAttribute('href')) setTimeout(route, 0);
+}));
+window.addEventListener('hashchange', route);
+window.addEventListener('popstate', route);
+$('search').addEventListener('input', renderCatalog);
+$('year').textContent = new Date().getFullYear();
+
+try { if (sessionStorage.getItem('kl_age') !== 'yes') $('gate').hidden = false; } catch (e) { $('gate').hidden = false; }
+$('enter').onclick = () => { try { sessionStorage.setItem('kl_age', 'yes'); } catch (e) {} $('gate').hidden = true; };
+
+// ============================================================================
+// ADMIN AUTHENTICATION & AUTHORIZATION
+// ============================================================================
+function isConfiguredAdminEmail(email) {
+  if (!email) return false;
+  if (!ADMIN_EMAIL || ADMIN_EMAIL.startsWith('PASTE_')) return true;
+  return email.toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
+}
+
+function requireAdmin() {
+  return Boolean(db && auth && auth.currentUser && isConfiguredAdminEmail(auth.currentUser.email));
+}
+
+// ============================================================================
+// STORAGE SETTINGS UI & PERSISTENCE
+// ============================================================================
+function syncStorageFormUI() {
+  const p = $('uploadProvider').value;
+  $('cloudinaryFields').hidden = p !== 'cloudinary';
+  $('r2Fields').hidden = p !== 'r2_worker';
+  $('firebaseStorageFields').hidden = p !== 'firebase';
+}
+
+function isStorageReady() {
+  const p = uploadConfig.provider;
+  if (p === 'cloudinary') return Boolean(uploadConfig.cloudName && uploadConfig.uploadPreset);
+  if (p === 'r2_worker') return Boolean(safeURL(uploadConfig.workerUrl) && uploadConfig.workerToken);
+  if (p === 'firebase') return Boolean(firebaseConfig.storageBucket && !firebaseConfig.storageBucket.startsWith('PASTE_'));
+  return false;
+}
+
+function updateStorageStatusBadge() {
+  const node = $('storageStatusText');
+  const p = uploadConfig.provider;
+  if (isStorageReady()) {
+    const label = p === 'cloudinary'
+      ? `Cloudinary (${uploadConfig.cloudName})`
+      : p === 'r2_worker'
+        ? 'Cloudflare R2 Worker'
+        : 'Firebase Storage';
+    node.className = 'badge-ok';
+    node.textContent = '✓ Direct upload ready · ' + label;
+  } else {
+    node.className = 'badge-warn';
+    node.textContent = '⚙ Set up your free upload storage first (right panel) →';
+  }
+}
+
+function applyUploadConfigToForm() {
+  $('uploadProvider').value = uploadConfig.provider || 'cloudinary';
+  $('cldCloudName').value = uploadConfig.cloudName || '';
+  $('cldUploadPreset').value = uploadConfig.uploadPreset || '';
+  $('cldFolder').value = uploadConfig.folder || 'videos';
+  $('r2WorkerUrl').value = uploadConfig.workerUrl || '';
+  $('r2WorkerToken').value = uploadConfig.workerToken || '';
+  syncStorageFormUI();
+  updateStorageStatusBadge();
+}
+
+$('uploadProvider').addEventListener('change', syncStorageFormUI);
+$('jumpStorageBtn').onclick = () => {
+  $('storageSettingsCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const firstInput = uploadConfig.provider === 'r2_worker' ? $('r2WorkerUrl') : $('cldCloudName');
+  if (firstInput && !firstInput.closest('[hidden]')) firstInput.focus();
+};
+
+$('storageConfigForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!requireAdmin()) { message($('storageConfigStatus'), 'Sign in as admin first.'); return; }
+  const next = {
+    provider: $('uploadProvider').value,
+    cloudName: $('cldCloudName').value.trim(),
+    uploadPreset: $('cldUploadPreset').value.trim(),
+    folder: $('cldFolder').value.trim() || 'videos',
+    workerUrl: $('r2WorkerUrl').value.trim().replace(/\/+$/, ''),
+    workerToken: $('r2WorkerToken').value.trim()
+  };
+  if (next.provider === 'cloudinary' && (!next.cloudName || !next.uploadPreset)) {
+    message($('storageConfigStatus'), 'Enter both your Cloudinary Cloud Name and Unsigned Upload Preset.');
+    return;
+  }
+  if (next.provider === 'r2_worker' && (!safeURL(next.workerUrl) || !next.workerToken)) {
+    message($('storageConfigStatus'), 'Enter a valid HTTPS Cloudflare Worker URL and secret token.');
+    return;
+  }
+  try {
+    await db.collection('settings').doc('uploader').set({
+      ...next,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    uploadConfig = { ...next };
+    updateStorageStatusBadge();
+    message($('storageConfigStatus'), 'Storage settings saved privately to Firebase.', true);
+    toast('Direct upload storage ready!');
+  } catch (err) {
+    uploadConfig = { ...next };
+    updateStorageStatusBadge();
+    message($('storageConfigStatus'), 'Saved for this session, but Firestore save failed (check firestore.rules): ' + err.message);
+  }
+};
+
+// ============================================================================
+// UPLOAD MODE TABS, FILE SELECTION & LOCAL THUMBNAIL CAPTURE
+// ============================================================================
+function setUploadMode(mode) {
+  uploadMode = mode;
+  $('tabUpload').classList.toggle('active', mode === 'upload');
+  $('tabUrl').classList.toggle('active', mode === 'url');
+  $('directUploadPane').hidden = mode !== 'upload';
+  $('urlFieldsPane').hidden = mode !== 'url';
+  if (editingVideoId) {
+    $('publishBtn').textContent = mode === 'upload' && selectedVideoFile ? '⬆ Upload & Save Changes' : 'Save changes ✓';
+  } else {
+    $('publishBtn').textContent = mode === 'upload' ? '⬆ Upload & Publish Video' : 'Publish video +';
+  }
+}
+
+$('tabUpload').onclick = () => setUploadMode('upload');
+$('tabUrl').onclick = () => setUploadMode('url');
+
+function revokeThumbPreview() {
+  if (thumbPreviewUrl && thumbPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(thumbPreviewUrl);
+  thumbPreviewUrl = '';
+}
+
+function setSelectedThumbnail(blob, label) {
+  revokeThumbPreview();
+  selectedThumbBlob = blob;
+  selectedThumbName = label || 'thumbnail.jpg';
+  if (blob) {
+    thumbPreviewUrl = URL.createObjectURL(blob);
+    $('thumbPreviewImg').src = thumbPreviewUrl;
+    $('thumbPreviewImg').hidden = false;
+    $('clearThumbBtn').hidden = false;
+    $('thumbStatusText').textContent = `${selectedThumbName} (${formatMB(blob.size)})`;
+  } else {
+    $('thumbPreviewImg').removeAttribute('src');
+    $('thumbPreviewImg').hidden = true;
+    $('clearThumbBtn').hidden = true;
+    $('thumbStatusText').textContent = 'Auto-generated from video if left empty';
+  }
+}
+
+function clearSelectedVideoFile() {
+  selectedVideoFile = null;
+  $('videoFileInput').value = '';
+  if (localPreviewUrl) { URL.revokeObjectURL(localPreviewUrl); localPreviewUrl = ''; }
+  const vp = $('localVideoPreview');
+  vp.pause();
+  vp.removeAttribute('src');
+  vp.load();
+  $('localPreviewWrap').hidden = true;
+  $('videoDropPrompt').hidden = false;
+  $('videoFileSummary').hidden = true;
+  setUploadMode(uploadMode);
+}
+
+function handleChosenVideoFile(file) {
+  if (!file) return;
+  if (file.type && !file.type.startsWith('video/') && !/\.(mp4|webm|mov|mkv|m4v|avi)$/i.test(file.name)) {
+    toast('Please choose a valid video file (MP4, WebM, MOV).');
+    return;
+  }
+  selectedVideoFile = file;
+  $('videoDropPrompt').hidden = true;
+  $('videoFileSummary').hidden = false;
+  $('videoFileName').textContent = file.name;
+  $('videoFileMeta').textContent = formatMB(file.size);
+
+  if (!$('title').value.trim()) {
+    $('title').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+  }
+
+  if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+  localPreviewUrl = URL.createObjectURL(file);
+  const vp = $('localVideoPreview');
+  vp.src = localPreviewUrl;
+  $('localPreviewWrap').hidden = false;
+  vp.onloadedmetadata = () => {
+    const mins = Math.floor((vp.duration || 0) / 60);
+    const secs = String(Math.floor((vp.duration || 0) % 60)).padStart(2, '0');
+    const res = vp.videoWidth ? ` · ${vp.videoWidth}×${vp.videoHeight}` : '';
+    $('videoFileMeta').textContent = `${formatMB(file.size)} · ${mins}:${secs}${res}`;
+  };
+  setUploadMode('upload');
+}
+
+$('videoDropzone').onclick = e => {
+  if (e.target.closest('#clearVideoFileBtn')) return;
+  $('videoFileInput').click();
+};
+$('videoDropzone').onkeydown = e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('videoFileInput').click(); }
+};
+$('videoFileInput').onchange = e => handleChosenVideoFile(e.target.files[0]);
+$('clearVideoFileBtn').onclick = e => { e.stopPropagation(); clearSelectedVideoFile(); };
+
+['dragenter', 'dragover'].forEach(ev => $('videoDropzone').addEventListener(ev, e => {
+  e.preventDefault();
+  $('videoDropzone').classList.add('dragover');
+}));
+['dragleave', 'drop'].forEach(ev => $('videoDropzone').addEventListener(ev, e => {
+  e.preventDefault();
+  $('videoDropzone').classList.remove('dragover');
+}));
+$('videoDropzone').addEventListener('drop', e => {
+  if (e.dataTransfer?.files?.length) handleChosenVideoFile(e.dataTransfer.files[0]);
+});
+
+$('pickThumbBtn').onclick = () => $('thumbFileInput').click();
+$('thumbFileInput').onchange = e => {
+  const f = e.target.files[0];
+  if (f) setSelectedThumbnail(f, f.name);
+};
+$('clearThumbBtn').onclick = () => {
+  $('thumbFileInput').value = '';
+  setSelectedThumbnail(null);
+};
+
+$('captureFrameBtn').onclick = () => {
+  const vp = $('localVideoPreview');
+  if (!vp.videoWidth) { toast('Wait a moment for the video preview to load first.'); return; }
+  try {
+    const w = Math.min(vp.videoWidth, 960);
+    const h = Math.round(w * (vp.videoHeight / vp.videoWidth));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext('2d').drawImage(vp, 0, 0, w, h);
+    canvas.toBlob(blob => {
+      if (blob) {
+        setSelectedThumbnail(blob, 'captured-frame.jpg');
+        toast('Thumbnail captured from current video frame!');
+      }
+    }, 'image/jpeg', 0.86);
+  } catch (err) {
+    toast('Could not capture frame from this video format.');
+  }
+};
+
+function autoExtractVideoFrame(file) {
+  return new Promise(resolve => {
+    let settled = false, tempUrl = '';
+    const done = blob => {
+      if (settled) return;
+      settled = true;
+      if (tempUrl) URL.revokeObjectURL(tempUrl);
+      resolve(blob);
+    };
+    const timer = setTimeout(() => done(null), 6000);
+    try { tempUrl = URL.createObjectURL(file); } catch { clearTimeout(timer); return done(null); }
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    v.muted = true;
+    v.playsInline = true;
+    v.onerror = () => { clearTimeout(timer); done(null); };
+    v.onloadedmetadata = () => {
+      const d = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 2;
+      v.currentTime = Math.min(Math.max(0.8, d * 0.2), Math.max(0, d - 0.1));
+    };
+    v.onseeked = () => {
+      try {
+        const w = Math.min(v.videoWidth || 640, 854);
+        const h = Math.round(w * ((v.videoHeight || 360) / (v.videoWidth || 640)));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').drawImage(v, 0, 0, w, h);
+        c.toBlob(b => { clearTimeout(timer); done(b); }, 'image/jpeg', 0.84);
+      } catch {
+        clearTimeout(timer);
+        done(null);
+      }
+    };
+    v.src = tempUrl;
+  });
+}
+
+// ============================================================================
+// DIRECT CLOUD UPLOAD ENGINES (CLOUDINARY CHUNKED, R2 WORKER, FIREBASE STORAGE)
+// ============================================================================
+function updateProgressUI(stage, loaded, total) {
+  $('uploadProgressBox').hidden = false;
+  $('uploadStageText').textContent = stage;
+  const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+  $('uploadPercentText').textContent = pct + '%';
+  $('uploadProgressBar').style.width = pct + '%';
+  $('uploadBytesText').textContent = total > 0 ? `${formatMB(loaded)} / ${formatMB(total)}` : '';
+}
+
+function sendXhrRequest({ method, url, headers = {}, body, onProgress }) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    if (xhr.upload && onProgress) {
+      xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded, e.total); };
+    }
+    xhr.onload = () => {
+      let json = null;
+      try { json = JSON.parse(xhr.responseText); } catch {}
+      if (xhr.status >= 200 && xhr.status < 300) resolve(json || {});
+      else reject(new Error(json?.error?.message || json?.error || `Upload failed (HTTP ${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error('Network error during upload. Check your internet connection or CORS settings.'));
+    xhr.onabort = () => reject(new Error('Upload cancelled.'));
+    activeCancelUpload = () => xhr.abort();
+    xhr.send(body);
+  });
+}
+
+async function uploadToCloudinary(fileOrBlob, resourceType, fileName, stageLabel) {
+  const cloudName = uploadConfig.cloudName.trim();
+  const preset = uploadConfig.uploadPreset.trim();
+  const folder = (uploadConfig.folder || '').trim();
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`;
+  const CHUNK_SIZE = 10 * 1024 * 1024; // 10 MB chunks (> Cloudinary 5 MB minimum)
+  const total = fileOrBlob.size;
+
+  if (total <= CHUNK_SIZE) {
+    const fd = new FormData();
+    fd.append('file', fileOrBlob, fileName);
+    fd.append('upload_preset', preset);
+    if (folder) fd.append('folder', folder);
+    return await sendXhrRequest({
+      method: 'POST',
+      url: endpoint,
+      body: fd,
+      onProgress: loaded => updateProgressUI(stageLabel, loaded, total)
+    });
+  }
+
+  const uniqueId = 'kl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+  let lastResult = null;
+  for (let start = 0; start < total; start += CHUNK_SIZE) {
+    const end = Math.min(start + CHUNK_SIZE, total);
+    const chunk = fileOrBlob.slice(start, end);
+    const fd = new FormData();
+    fd.append('file', chunk, fileName);
+    fd.append('upload_preset', preset);
+    if (folder) fd.append('folder', folder);
+    lastResult = await sendXhrRequest({
+      method: 'POST',
+      url: endpoint,
+      headers: {
+        'X-Unique-Upload-Id': uniqueId,
+        'Content-Range': `bytes ${start}-${end - 1}/${total}`
+      },
+      body: fd,
+      onProgress: chunkLoaded => updateProgressUI(stageLabel, start + chunkLoaded, total)
+    });
+  }
+  return lastResult;
+}
+
+async function uploadToR2Worker(fileOrBlob, folderPrefix, fileName, stageLabel) {
+  const base = uploadConfig.workerUrl.replace(/\/+$/, '');
+  const authHeader = { 'Authorization': 'Bearer ' + uploadConfig.workerToken };
+  const safeName = fileName.replace(/[^a-zA-Z0-9._-]+/g, '_');
+  const key = `${folderPrefix}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${safeName}`;
+  const contentType = fileOrBlob.type || (folderPrefix === 'videos' ? 'video/mp4' : 'image/jpeg');
+  const PART_SIZE = 20 * 1024 * 1024; // 20 MB multipart chunks
+
+  if (fileOrBlob.size <= 50 * 1024 * 1024) {
+    const res = await sendXhrRequest({
+      method: 'PUT',
+      url: `${base}/upload?key=${encodeURIComponent(key)}&type=${encodeURIComponent(contentType)}`,
+      headers: { ...authHeader, 'Content-Type': contentType },
+      body: fileOrBlob,
+      onProgress: loaded => updateProgressUI(stageLabel, loaded, fileOrBlob.size)
+    });
+    return { url: res.url, r2Key: key };
+  }
+
+  const init = await sendXhrRequest({
+    method: 'POST',
+    url: `${base}/mpu/create?key=${encodeURIComponent(key)}&type=${encodeURIComponent(contentType)}`,
+    headers: authHeader
+  });
+  const parts = [];
+  let partNumber = 1;
+  for (let start = 0; start < fileOrBlob.size; start += PART_SIZE) {
+    const end = Math.min(start + PART_SIZE, fileOrBlob.size);
+    const partRes = await sendXhrRequest({
+      method: 'PUT',
+      url: `${base}/mpu/part?key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(init.uploadId)}&partNumber=${partNumber}`,
+      headers: authHeader,
+      body: fileOrBlob.slice(start, end),
+      onProgress: chunkLoaded => updateProgressUI(stageLabel, start + chunkLoaded, fileOrBlob.size)
+    });
+    parts.push({ partNumber, etag: partRes.etag });
+    partNumber++;
+  }
+  const done = await sendXhrRequest({
+    method: 'POST',
+    url: `${base}/mpu/complete?key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(init.uploadId)}`,
+    headers: { ...authHeader, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ parts })
+  });
+  return { url: done.url, r2Key: key };
+}
+
+function uploadToFirebaseStorage(fileOrBlob, folderPrefix, fileName, stageLabel) {
+  if (!storage) throw new Error('Firebase Storage is not initialized. Check storageBucket in firebaseConfig.');
+  const safeName = fileName.replace(/[^a-zA-Z0-9._-]+/g, '_');
+  const storagePath = `${folderPrefix}/${Date.now()}_${safeName}`;
+  const ref = storage.ref(storagePath);
+  const task = ref.put(fileOrBlob, { contentType: fileOrBlob.type || undefined });
+  return new Promise((resolve, reject) => {
+    activeCancelUpload = () => task.cancel();
+    task.on('state_changed',
+      snap => updateProgressUI(stageLabel, snap.bytesTransferred, snap.totalBytes),
+      err => {
+        if (err.code === 'storage/canceled') reject(new Error('Upload cancelled.'));
+        else reject(new Error(err.message + ' (Remember: Firebase Storage requires upgrading project to Blaze plan, or switch to Cloudinary Free in Storage Settings!)'));
+      },
+      async () => {
+        const url = await task.snapshot.ref.getDownloadURL();
+        resolve({ url, storagePath });
+      }
+    );
+  });
+}
+
+async function performDirectUpload(videoFile, customThumbBlob) {
+  const provider = uploadConfig.provider;
+  let result = { source: '', thumbnail: '', downloadUrl: '', storageProvider: provider, storagePath: '', thumbStoragePath: '', r2Key: '', thumbR2Key: '' };
+
+  if (provider === 'cloudinary') {
+    const vidRes = await uploadToCloudinary(videoFile, 'video', videoFile.name, 'Uploading video to Cloudinary…');
+    const secureUrl = vidRes.secure_url;
+    if (!secureUrl) throw new Error('Cloudinary did not return a video URL.');
+    const fmt = String(vidRes.format || '').toLowerCase();
+    result.source = ['mp4', 'webm', 'mov', 'ogv'].includes(fmt)
+      ? secureUrl
+      : secureUrl.replace(/\.[^./?#]+(\?.*)?$/, '.mp4');
+    result.downloadUrl = secureUrl.includes('/video/upload/')
+      ? secureUrl.replace('/video/upload/', '/video/upload/fl_attachment/')
+      : result.source;
+
+    if (customThumbBlob) {
+      const imgRes = await uploadToCloudinary(customThumbBlob, 'image', selectedThumbName || 'thumb.jpg', 'Uploading thumbnail…');
+      result.thumbnail = imgRes.secure_url || '';
+    } else {
+      result.thumbnail = secureUrl.includes('/video/upload/')
+        ? secureUrl.replace('/video/upload/', '/video/upload/so_auto,w_720,q_auto/').replace(/\.[^./?#]+(\?.*)?$/, '.jpg')
+        : '';
+    }
+    return result;
+  }
+
+  let thumbBlobToUpload = customThumbBlob;
+  if (!thumbBlobToUpload) {
+    updateProgressUI('Generating video thumbnail…', 0, 1);
+    thumbBlobToUpload = await autoExtractVideoFrame(videoFile);
+  }
+
+  if (provider === 'r2_worker') {
+    const vidOut = await uploadToR2Worker(videoFile, 'videos', videoFile.name, 'Uploading video to Cloudflare R2…');
+    result.source = vidOut.url;
+    result.downloadUrl = vidOut.url + (vidOut.url.includes('?') ? '&' : '?') + 'download=1';
+    result.r2Key = vidOut.r2Key;
+    if (thumbBlobToUpload) {
+      const thOut = await uploadToR2Worker(thumbBlobToUpload, 'thumbnails', selectedThumbName || 'thumb.jpg', 'Uploading thumbnail…');
+      result.thumbnail = thOut.url;
+      result.thumbR2Key = thOut.r2Key;
+    }
+    return result;
+  }
+
+  if (provider === 'firebase') {
+    const vidOut = await uploadToFirebaseStorage(videoFile, 'videos', videoFile.name, 'Uploading video to Firebase Storage…');
+    result.source = vidOut.url;
+    result.downloadUrl = vidOut.url;
+    result.storagePath = vidOut.storagePath;
+    if (thumbBlobToUpload) {
+      const thOut = await uploadToFirebaseStorage(thumbBlobToUpload, 'thumbnails', selectedThumbName || 'thumb.jpg', 'Uploading thumbnail…');
+      result.thumbnail = thOut.url;
+      result.thumbStoragePath = thOut.storagePath;
+    }
+    return result;
+  }
+
+  throw new Error('Unknown upload storage provider.');
+}
+
+$('cancelUploadBtn').onclick = () => {
+  if (activeCancelUpload) activeCancelUpload();
+};
+
+// ============================================================================
+// ADMIN CRUD: PUBLISH, EDIT & DELETE VIDEOS / SPONSORS / FEEDBACK
+// ============================================================================
+function resetVideoFormState() {
+  editingVideoId = null;
+  $('videoForm').reset();
+  clearSelectedVideoFile();
+  setSelectedThumbnail(null);
+  $('videoFormTitle').textContent = 'Add a video';
+  $('cancelEditBtn').hidden = true;
+  $('uploadProgressBox').hidden = true;
+  setUploadMode('upload');
+}
+
+$('cancelEditBtn').onclick = () => {
+  resetVideoFormState();
+  message($('videoFormStatus'), '');
+};
+
+function startEditVideo(v) {
+  editingVideoId = v.id;
+  $('videoFormTitle').textContent = 'Edit video';
+  $('cancelEditBtn').hidden = false;
+  $('title').value = v.title || '';
+  $('description').value = v.description || '';
+  $('category').value = v.category || '';
+  $('tags').value = v.tags || '';
+  $('thumbnail').value = v.thumbnail || '';
+  $('source').value = v.source || '';
+  $('source720').value = v.source720 || '';
+  $('source1080').value = v.source1080 || '';
+  $('downloadUrl').value = v.downloadUrl || '';
+  $('upSource720').value = v.source720 || '';
+  $('upSource1080').value = v.source1080 || '';
+  $('upDownloadUrl').value = v.downloadUrl || '';
+  clearSelectedVideoFile();
+  setSelectedThumbnail(null);
+  setUploadMode('url');
+  message($('videoFormStatus'), 'Editing existing video — update fields or switch to Direct Upload to replace the video file.', true);
+  $('videoForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$('videoForm').onsubmit = async e => {
+  e.preventDefault();
+  if (isUploading) return;
+  if (!requireAdmin()) { message($('videoFormStatus'), 'Sign in as admin first.'); return; }
+
+  const title = $('title').value.trim();
+  if (!title) { message($('videoFormStatus'), 'Please enter a video title.'); return; }
+
+  let data = {
+    title,
+    description: $('description').value.trim(),
+    category: $('category').value.trim(),
+    tags: $('tags').value.trim(),
+    thumbnail: '',
+    source: '',
+    source720: '',
+    source1080: '',
+    downloadUrl: ''
+  };
+
+  try {
+    if (uploadMode === 'upload') {
+      if (!selectedVideoFile && !editingVideoId) {
+        message($('videoFormStatus'), 'Please select a video file to upload (or switch to "Paste Video URL").');
+        return;
+      }
+      data.source720 = $('upSource720').value.trim();
+      data.source1080 = $('upSource1080').value.trim();
+      const customDl = $('upDownloadUrl').value.trim();
+      if (['source720', 'source1080'].some(k => data[k] && !safeURL(data[k])) || (customDl && !safeURL(customDl))) {
+        message($('videoFormStatus'), 'Optional quality/download URLs must be valid HTTP(S) links.');
+        return;
+      }
+
+      if (selectedVideoFile) {
+        if (!isStorageReady()) {
+          message($('videoFormStatus'), 'Please configure your free Direct Upload Storage on the right panel first.');
+          $('jumpStorageBtn').click();
+          return;
+        }
+        isUploading = true;
+        $('publishBtn').disabled = true;
+        message($('videoFormStatus'), '');
+        const uploaded = await performDirectUpload(selectedVideoFile, selectedThumbBlob);
+        data.source = uploaded.source;
+        data.thumbnail = uploaded.thumbnail;
+        data.downloadUrl = customDl || uploaded.downloadUrl || uploaded.source;
+        data.storageProvider = uploaded.storageProvider;
+        if (uploaded.storagePath) data.storagePath = uploaded.storagePath;
+        if (uploaded.thumbStoragePath) data.thumbStoragePath = uploaded.thumbStoragePath;
+        if (uploaded.r2Key) data.r2Key = uploaded.r2Key;
+        if (uploaded.thumbR2Key) data.thumbR2Key = uploaded.thumbR2Key;
+      } else if (editingVideoId) {
+        const existing = videos.find(x => x.id === editingVideoId) || {};
+        data.source = existing.source || '';
+        data.thumbnail = existing.thumbnail || '';
+        data.downloadUrl = customDl || existing.downloadUrl || existing.source || '';
+        if (selectedThumbBlob) {
+          if (!isStorageReady()) throw new Error('Configure Direct Upload Storage to upload a new thumbnail.');
+          isUploading = true;
+          $('publishBtn').disabled = true;
+          if (uploadConfig.provider === 'cloudinary') {
+            const imgRes = await uploadToCloudinary(selectedThumbBlob, 'image', selectedThumbName || 'thumb.jpg', 'Uploading thumbnail…');
+            data.thumbnail = imgRes.secure_url || data.thumbnail;
+          } else if (uploadConfig.provider === 'r2_worker') {
+            const thOut = await uploadToR2Worker(selectedThumbBlob, 'thumbnails', selectedThumbName || 'thumb.jpg', 'Uploading thumbnail…');
+            data.thumbnail = thOut.url;
+          } else if (uploadConfig.provider === 'firebase') {
+            const thOut = await uploadToFirebaseStorage(selectedThumbBlob, 'thumbnails', selectedThumbName || 'thumb.jpg', 'Uploading thumbnail…');
+            data.thumbnail = thOut.url;
+          }
+        }
+      }
+    } else {
+      data.thumbnail = $('thumbnail').value.trim();
+      data.source = $('source').value.trim();
+      data.source720 = $('source720').value.trim();
+      data.source1080 = $('source1080').value.trim();
+      data.downloadUrl = $('downloadUrl').value.trim();
+      if (!safeURL(data.source) || ['thumbnail', 'source720', 'source1080', 'downloadUrl'].some(k => data[k] && !safeURL(data[k]))) {
+        message($('videoFormStatus'), 'Please provide a valid HTTPS Video URL (and valid optional URLs).');
+        return;
+      }
+    }
+
+    updateProgressUI('Saving video to Firebase Firestore…', 1, 1);
+    if (editingVideoId) {
+      await db.collection('videos').doc(editingVideoId).update({
+        ...data,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      resetVideoFormState();
+      message($('videoFormStatus'), 'Video updated across all devices!', true);
+      toast('Video updated!');
+    } else {
+      await db.collection('videos').add({
+        ...data,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      resetVideoFormState();
+      message($('videoFormStatus'), 'Video uploaded & published live across all devices!', true);
+      toast('Video published!');
+    }
+  } catch (err) {
+    message($('videoFormStatus'), err.message || 'Could not publish video.');
+  } finally {
+    isUploading = false;
+    activeCancelUpload = null;
+    $('publishBtn').disabled = false;
+    $('uploadProgressBox').hidden = true;
+  }
+};
+
+async function removeVideoItem(v) {
+  if (!confirm(`Delete "${v.title || 'Untitled'}"? This cannot be undone.`)) return;
+  try {
+    if (storage && v.storagePath) {
+      await storage.ref(v.storagePath).delete().catch(() => {});
+      if (v.thumbStoragePath) await storage.ref(v.thumbStoragePath).delete().catch(() => {});
+    }
+    if (v.r2Key && safeURL(uploadConfig.workerUrl) && uploadConfig.workerToken) {
+      const base = uploadConfig.workerUrl.replace(/\/+$/, '');
+      const headers = { 'Authorization': 'Bearer ' + uploadConfig.workerToken };
+      fetch(`${base}/object?key=${encodeURIComponent(v.r2Key)}`, { method: 'DELETE', headers }).catch(() => {});
+      if (v.thumbR2Key) fetch(`${base}/object?key=${encodeURIComponent(v.thumbR2Key)}`, { method: 'DELETE', headers }).catch(() => {});
+    }
+    await db.collection('videos').doc(v.id).delete();
+    if (editingVideoId === v.id) resetVideoFormState();
+    toast('Video deleted.');
+  } catch (e) {
+    toast('Could not delete: ' + e.message);
+  }
+}
+
+async function removeDoc(collection, id) {
+  if (!confirm('Delete this item? This cannot be undone.')) return;
+  try { await db.collection(collection).doc(id).delete(); toast('Deleted.'); }
+  catch (e) { toast('Could not delete: ' + e.message); }
+}
+
+function listItem(parent, title, subtitle, onDelete, onEdit) {
+  let item = el('div', 'item');
+  let info = el('div');
+  info.append(el('strong', '', title), el('p', '', subtitle));
+  item.append(info);
+  if (onEdit || onDelete) {
+    let actions = el('div', 'item-actions');
+    if (onEdit) {
+      let edit = el('button', 'btn small', 'Edit');
+      edit.type = 'button';
+      edit.onclick = onEdit;
+      actions.append(edit);
+    }
+    if (onDelete) {
+      let del = el('button', 'btn small', 'Delete');
+      del.type = 'button';
+      del.onclick = onDelete;
+      actions.append(del);
+    }
+    item.append(actions);
+  }
+  parent.append(item);
+}
+
+function renderAdmin() {
+  let av = $('adminVideos'), as = $('adminSponsors'), af = $('adminFeedback');
+  av.replaceChildren(); as.replaceChildren(); af.replaceChildren();
+  if (!videos.length) av.textContent = 'No videos yet.';
+  for (let v of videos) {
+    const tag = v.storageProvider ? `${v.category || 'Video'} · ${v.storageProvider}` : (v.category || 'Video');
+    listItem(av, v.title || 'Untitled', tag, () => removeVideoItem(v), () => startEditVideo(v));
+  }
+  if (!sponsors.length) as.textContent = 'No sponsor pages yet.';
+  for (let s of sponsors) listItem(as, s.name || 'Sponsor', s.url || '', () => removeDoc('sponsors', s.id));
+  if (!feedback.length) af.textContent = 'No feedback yet.';
+  for (let f of feedback) listItem(af, f.name || 'Anonymous', f.message || '', () => removeDoc('feedback', f.id));
+}
+
+function watchAdmin() {
+  unsubs.forEach(f => f());
+  unsubs = [];
+  feedback = [];
+  if (!requireAdmin()) {
+    $('loginPanel').hidden = false;
+    $('adminPanel').hidden = true;
+    $('adminState').className = 'status';
+    $('adminState').innerHTML = '<b></b>Not signed in';
+    if (auth && auth.currentUser && !isConfiguredAdminEmail(auth.currentUser.email)) {
+      message($('loginError'), 'Signed-in account does not match ADMIN_EMAIL in index.html.');
+      auth.signOut().catch(() => {});
+    }
+    return;
+  }
+
+  $('loginPanel').hidden = true;
+  $('adminPanel').hidden = false;
+  $('signedInEmail').textContent = auth.currentUser.email || 'Admin';
+  $('adminState').className = 'status online';
+  $('adminState').innerHTML = '<b></b>Signed in as admin';
+  applyUploadConfigToForm();
+
+  // Load private admin upload configuration from Firestore
+  unsubs.push(db.collection('settings').doc('uploader').onSnapshot(doc => {
+    if (doc.exists) {
+      uploadConfig = { ...DEFAULT_UPLOAD_CONFIG, ...doc.data() };
+      applyUploadConfigToForm();
+    }
+  }, err => console.warn('Uploader settings notice:', err.message)));
+
+  unsubs.push(db.collection('feedback').onSnapshot(s => {
+    feedback = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    feedback.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    renderAdmin();
+  }, e => { $('adminFeedback').textContent = 'Unable to load feedback: ' + e.message; }));
+
+  renderAdmin();
+}
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  message($('loginError'), '');
+  if (!auth) { message($('loginError'), 'Firebase is not configured yet. Follow SETUP_GUIDE.md to paste your new Firebase keys.'); return; }
+  let email = $('email').value.trim().toLowerCase();
+  if (!isConfiguredAdminEmail(email)) {
+    message($('loginError'), 'This dashboard is restricted to the configured administrator email.');
+    return;
+  }
+  try {
+    await auth.signInWithEmailAndPassword(email, $('password').value);
+    $('password').value = '';
+  } catch (err) {
+    message($('loginError'), 'Sign-in failed. Check your admin email, password, and ensure Email/Password Auth is enabled in Firebase.');
+  }
+};
+
+$('logout').onclick = async () => { if (auth) await auth.signOut(); };
+
+$('feedbackForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!db) { message($('feedbackStatus'), 'Firebase is not configured yet.'); return; }
+  let name = $('feedbackName').value.trim(), msg = $('feedbackText').value.trim();
+  if (!msg) { message($('feedbackStatus'), 'Please enter a message.'); return; }
+  try {
+    await db.collection('feedback').add({ name, message: msg, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    e.target.reset();
+    message($('feedbackStatus'), 'Thank you — your feedback has been sent.', true);
+  } catch (err) {
+    message($('feedbackStatus'), 'Could not send feedback. Check Firebase setup and Firestore rules.');
+  }
+};
+
+$('sponsorForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!requireAdmin()) { message($('sponsorStatus'), 'Sign in as admin first.'); return; }
+  let name = $('sponsorName').value.trim(), url = safeURL($('sponsorUrl').value.trim());
+  if (!name || !url) { message($('sponsorStatus'), 'Please enter a name and valid HTTP(S) URL.'); return; }
+  try {
+    await db.collection('sponsors').add({ name, url, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    e.target.reset();
+    message($('sponsorStatus'), 'Sponsor added.', true);
+  } catch (err) {
+    message($('sponsorStatus'), 'Could not add sponsor: ' + err.message);
+  }
+};
+
+function start() {
+  applyUploadConfigToForm();
+  route();
+  const unconfigured = !window.firebase || !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE_') || !firebaseConfig.projectId || firebaseConfig.projectId.startsWith('PASTE_');
+  if (unconfigured) {
+    $('firebaseSetupNotice').hidden = false;
+    catalogError = 'New Firebase account not connected yet. Follow SETUP_GUIDE.md and paste your new firebaseConfig in index.html.';
+    renderCatalog();
+    if (getPage() === 'video') renderVideo();
+    return;
+  }
+  try {
+    firebase.initializeApp(firebaseConfig);
+    if (firebaseConfig.measurementId && firebase.analytics && typeof firebase.analytics.isSupported === 'function') {
+      firebase.analytics.isSupported().then(ok => { if (ok) firebase.analytics(); }).catch(() => {});
+    }
+    db = firebase.firestore();
+    auth = firebase.auth();
+    if (firebase.storage && firebaseConfig.storageBucket && !firebaseConfig.storageBucket.startsWith('PASTE_')) {
+      try { storage = firebase.storage(); } catch {}
+    }
+    auth.onAuthStateChanged(watchAdmin);
+
+    db.collection('videos').onSnapshot(s => {
+      videos = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      videos.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      catalogReady = true;
+      catalogError = '';
+      renderCatalog();
+      renderAdmin();
+      if (getPage() === 'video') renderVideo();
+    }, e => {
+      catalogReady = false;
+      catalogError = 'Could not load the library. Check your Firebase configuration and publish firestore.rules.';
+      renderCatalog();
+      if (getPage() === 'video') renderVideo();
+    });
+
+    db.collection('sponsors').onSnapshot(s => {
+      sponsors = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      sponsors.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+      renderAdmin();
+      if (getPage() === 'video') renderVideo();
+    }, e => console.warn('Could not load sponsors:', e.message));
+  } catch (err) {
+    catalogError = 'Firebase could not start. Check your firebaseConfig in index.html.';
+    renderCatalog();
+    if (getPage() === 'video') renderVideo();
+    console.error(err);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', start);
 </script>
-</body></html>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a64959893b324212',t:'MTc5NjM3MTk4NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a64959893b324212',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
