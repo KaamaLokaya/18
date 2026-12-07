@@ -114,6 +114,22 @@ button.meta-chip:hover{border-color:#ff6c8577;color:#fff;background:#ffffff14}
 .player-stage .video{width:100%;height:100%;object-fit:contain;border-radius:0;background:#000;display:block}
 .player-stage:fullscreen,.player-stage:-webkit-full-screen{border-radius:0;border:0;width:100vw;height:100vh;aspect-ratio:auto}
 .player-stage.is-playing.idle{cursor:none}
+.classic-spinner{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;z-index:3;pointer-events:none;opacity:0;transition:opacity .15s ease;animation:klSpin .75s linear infinite}
+.player-stage.is-buffering .classic-spinner{opacity:1}
+@keyframes klSpin{to{transform:rotate(360deg)}}
+
+/* Parallel Multipart Upload Telemetry & Chunk Grid */
+.mpu-tuning{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px;border-radius:12px;background:#121017;border:1px solid var(--line)}
+.mpu-tuning label{display:block;font-size:11px;color:var(--soft);margin-bottom:4px;font-weight:600}
+.mpu-tuning select{min-height:36px;padding:6px 10px;font-size:12px;border-radius:9px}
+.upload-telemetry{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#d8ced7;font-variant-numeric:tabular-nums}
+.speed-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;background:#f03e5d24;border:1px solid #ff6d8655;color:#ff9bab;font-weight:700;font-size:11px}
+.chunk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10px,1fr));gap:3px;margin-top:4px;max-height:46px;overflow:hidden}
+.chunk-cell{height:6px;border-radius:2px;background:#ffffff14;transition:background .15s ease}
+.chunk-cell.is-active{background:#ffbe5c;box-shadow:0 0 6px #ffbe5c88}
+.chunk-cell.is-done{background:#47d78c}
+.chunk-cell.is-retry{background:#ff6b81}
+@media(max-width:620px){.mpu-tuning{grid-template-columns:1fr}}
 
 /* Clean Center Play Button (only visible when paused; completely hidden while playing) */
 .classic-center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:66px;height:66px;border-radius:50%;border:2px solid rgba(255,255,255,.92);background:linear-gradient(132deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.14) 48%,rgba(0,0,0,.22) 49%,rgba(0,0,0,.32) 100%);box-shadow:0 8px 26px rgba(0,0,0,.55),inset 0 1px 1.5px rgba(255,255,255,.5);color:#fff;display:grid;place-items:center;padding:0;transition:opacity .18s ease,transform .2s ease}
@@ -240,7 +256,9 @@ details.adv-urls[open] summary{margin-bottom:12px}
 <link rel="preconnect" href="https://carwheelcn.com" crossorigin>
 <link rel="dns-prefetch" href="//apiguinee.org">
 <link rel="preconnect" href="https://apiguinee.org" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css?family=Product+Sans:400,400i,500,500i,700,700i&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Yaldevi:wght@300..700&display=swap" rel="stylesheet">
@@ -417,7 +435,7 @@ details.adv-urls[open] summary{margin-bottom:12px}
                 <div id="videoDropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop a video file">
                   <div id="videoDropPrompt">
                     <b>⬆ Tap to select or drag &amp; drop video file</b>
-                    <small>Supports MP4, WebM, MOV · Auto-detects video duration &amp; thumbnail</small>
+                    <small>MP4, WebM, MOV · Parallel Multipart Chunked Upload + Auto MP4 FastStart</small>
                   </div>
                   <div id="videoFileSummary" class="file-summary" hidden>
                     <div>
@@ -448,9 +466,31 @@ details.adv-urls[open] summary{margin-bottom:12px}
                 <img id="thumbPreviewImg" class="thumb-mini" alt="Thumbnail preview" hidden>
               </div>
 
+              <div class="mpu-tuning">
+                <div>
+                  <label for="mpuConcurrency">⚡ Parallel upload streams</label>
+                  <select id="mpuConcurrency">
+                    <option value="6" selected>6× Parallel Streams (Ultra-Fast)</option>
+                    <option value="8">8× Parallel Streams (Max Fiber)</option>
+                    <option value="4">4× Parallel Streams (Balanced)</option>
+                    <option value="2">2× Parallel Streams (Mobile Data)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="mpuChunkSizeMB">📦 Multipart chunk size</label>
+                  <select id="mpuChunkSizeMB">
+                    <option value="8" selected>8 MB Chunks (Recommended)</option>
+                    <option value="5">5 MB Chunks (Fastest Retry)</option>
+                    <option value="10">10 MB Chunks</option>
+                    <option value="16">16 MB Chunks (Multi-GB Files)</option>
+                  </select>
+                </div>
+              </div>
+
               <details class="adv-urls">
-                <summary>Optional: Extra quality URLs (720p / 1080p) or custom download link</summary>
+                <summary>Optional: HLS (.m3u8), extra quality URLs (720p / 1080p) or custom download link</summary>
                 <div class="stack" style="margin-top:10px">
+                  <div class="field"><label for="upHlsUrl">HLS Stream Playlist (.m3u8, optional)</label><input id="upHlsUrl" type="url" placeholder="https://.../master.m3u8 (auto-generated on Cloudinary)"></div>
                   <div class="two">
                     <div class="field"><label for="upSource720">720p URL (optional)</label><input id="upSource720" type="url" placeholder="https://..."></div>
                     <div class="field"><label for="upSource1080">1080p URL (optional)</label><input id="upSource1080" type="url" placeholder="https://..."></div>
@@ -466,7 +506,8 @@ details.adv-urls[open] summary{margin-bottom:12px}
                 <div class="field"><label for="thumbnail">Thumbnail URL (optional)</label><input id="thumbnail" type="url" placeholder="https://...jpg"></div>
                 <div class="field"><label for="manualDuration">Duration (mm:ss, optional)</label><input id="manualDuration" placeholder="e.g. 14:30 (auto-detected if empty)"></div>
               </div>
-              <div class="field"><label for="source">Video URL *</label><input id="source" type="url" placeholder="https://.../video.mp4"><p class="hint">Direct HTTPS video file URL (.mp4 / .webm).</p></div>
+              <div class="field"><label for="source">Video / HLS Stream URL *</label><input id="source" type="url" placeholder="https://.../stream.m3u8 or https://.../video.mp4"><p class="hint">Supports HLS <code>.m3u8</code> (<code>.ts</code>/<code>.m4s</code> chunks) or HTTP 206 byte-range <code>.mp4</code> / <code>.webm</code>.</p></div>
+              <div class="field"><label for="hlsUrl">Dedicated HLS .m3u8 URL (optional if pasted above)</label><input id="hlsUrl" type="url" placeholder="https://.../playlist.m3u8"></div>
               <div class="two">
                 <div class="field"><label for="source720">720p URL (optional)</label><input id="source720" type="url" placeholder="https://..."></div>
                 <div class="field"><label for="source1080">1080p URL (optional)</label><input id="source1080" type="url" placeholder="https://..."></div>
@@ -474,15 +515,20 @@ details.adv-urls[open] summary{margin-bottom:12px}
               <div class="field"><label for="downloadUrl">Download URL (optional)</label><input id="downloadUrl" type="url" placeholder="Defaults to the main video URL"></div>
             </div>
 
-            <!-- LIVE UPLOAD PROGRESS -->
+            <!-- LIVE PARALLEL MULTIPART UPLOAD PROGRESS -->
             <div id="uploadProgressBox" class="progress-box" hidden>
               <div class="progress-head">
                 <strong id="uploadStageText">Uploading video…</strong>
                 <span id="uploadPercentText">0%</span>
               </div>
               <div class="progress-track"><div id="uploadProgressBar" class="progress-fill"></div></div>
-              <div class="progress-foot">
+              <div id="uploadChunkGrid" class="chunk-grid" hidden aria-hidden="true"></div>
+              <div class="upload-telemetry">
                 <span id="uploadBytesText" class="hint">0 MB / 0 MB</span>
+                <span id="uploadSpeedText" class="speed-badge" hidden>⚡ 0.0 MB/s</span>
+              </div>
+              <div class="progress-foot">
+                <span id="uploadChunksMeta" class="hint">Preparing chunks…</span>
                 <button type="button" class="btn small" id="cancelUploadBtn">Cancel</button>
               </div>
             </div>
@@ -542,7 +588,317 @@ details.adv-urls[open] summary{margin-bottom:12px}
               <div class="field">
                 <label for="r2WorkerToken">Upload Secret Token *</label>
                 <input id="r2WorkerToken" type="password" autocomplete="new-password" placeholder="Exact UPLOAD_TOKEN set in your Worker">
-                <p class="hint">Supports multi-GB chunked video uploads with $0 streaming bandwidth fees.</p>
+                <p class="hint">Parallel multipart chunked uploads + HTTP 206 byte-range &amp; HLS edge-cached streaming ($0 egress).</p>
+                <details class="adv-urls" style="margin-top:8px">
+                  <summary>⚡ Copy Ultra-Fast Cloudflare R2 Worker Code (Multipart + HTTP 206 + HLS)</summary>
+                  <div class="stack" style="margin-top:8px">
+                    <p class="hint">Deploy in Cloudflare Workers with R2 binding <code>bucket</code> (lowercase) — pre-configured for your token:</p>
+                    <pre class="rules-code" id="r2WorkerCodeSnippet">/**
+ * KaamaLokaya — Ultra-Fast Cloudflare R2 Video Streaming &amp; Parallel Multipart Upload Worker
+ *
+ * Pre-configured for your R2 binding &amp; token:
+ * - R2 Bucket binding name:  bucket   (lowercase — also accepts BUCKET as fallback)
+ * - Upload token:            "MySecretUploadKey_2026_99x!" (plus env.UPLOAD_TOKEN if set)
+ *
+ * Features:
+ * 1. Parallel S3/R2 Multipart Chunked Uploads (/mpu/create, /mpu/part, /mpu/complete, /mpu/abort)
+ *    for 5x–8x faster large admin uploads with zero Worker memory buffering.
+ * 2. Instant-Start HTTP 206 Partial Content Byte-Range Video Streaming (/object &amp; /stream/*):
+ *    - Serves small streaming slices (2 MiB instant-start first chunk + 4 MiB rolling chunks)
+ *      so video playback starts immediately with zero buffering.
+ *    - Caches byte-range slices and HLS (.m3u8 / .ts / .m4s) segments in Cloudflare's Edge Cache.
+ */
+
+const DEFAULT_UPLOAD_TOKEN = 'MySecretUploadKey_2026_99x!';
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, HEAD, PUT, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, X-Upload-Token, Content-Type, Range, X-Unique-Upload-Id, Content-Range',
+  'Access-Control-Expose-Headers': 'Accept-Ranges, Content-Range, Content-Length, Content-Type, ETag',
+  'Access-Control-Max-Age': '86400'
+};
+
+const INITIAL_CHUNK_BYTES = 2 * 1024 * 1024; // 2 MiB instant-start slice for byte 0
+const STREAM_CHUNK_BYTES  = 4 * 1024 * 1024; // 4 MiB rolling streaming slices
+
+function getR2Bucket(env) {
+  return env.bucket || env.BUCKET || null;
+}
+
+function cleanToken(val) {
+  return String(val || '').trim().replace(/^["']+|["']+$/g, '').trim();
+}
+
+function isAuthorized(request, env, url) {
+  const validTokens = new Set(
+    [
+      cleanToken(DEFAULT_UPLOAD_TOKEN),
+      cleanToken(env.UPLOAD_TOKEN),
+      cleanToken(env.upload_token),
+      cleanToken(env.TOKEN),
+      cleanToken(env.token)
+    ].filter(Boolean)
+  );
+  if (!validTokens.size) return false;
+
+  const authHeader = request.headers.get('Authorization') || '';
+  const bearer = cleanToken(authHeader.replace(/^Bearer\s+/i, ''));
+  const headerToken = cleanToken(request.headers.get('X-Upload-Token') || '');
+  const queryToken = url ? cleanToken(url.searchParams.get('token') || '') : '';
+  const provided = bearer || headerToken || queryToken;
+
+  return Boolean(provided &amp;&amp; validTokens.has(provided));
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS }
+  });
+}
+
+function guessContentType(key, fallback = 'application/octet-stream') {
+  const lower = (key || '').toLowerCase();
+  if (lower.endsWith('.m3u8')) return 'application/vnd.apple.mpegurl';
+  if (lower.endsWith('.ts'))   return 'video/MP2T';
+  if (lower.endsWith('.m4s'))  return 'video/iso.segment';
+  if (lower.endsWith('.mp4') || lower.endsWith('.m4v')) return 'video/mp4';
+  if (lower.endsWith('.webm')) return 'video/webm';
+  if (lower.endsWith('.mov'))  return 'video/quicktime';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.png'))  return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  return fallback;
+}
+
+function buildPublicStreamUrl(origin, key) {
+  const encodedPath = key.split('/').map(encodeURIComponent).join('/');
+  return `${origin}/stream/${encodedPath}`;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+    const r2 = getR2Bucket(env);
+
+    // =========================================================================
+    // PUBLIC ROOT &amp; HEALTH CHECK (Works in Cloudflare Editor Preview &amp; Browser!)
+    // =========================================================================
+    if ((request.method === 'GET' || request.method === 'HEAD') &amp;&amp; (path === '/' || path === '/health')) {
+      if (!r2) {
+        return jsonResponse({
+          ok: false,
+          message: "Missing R2 binding 'bucket' (lowercase) in Worker Settings -&gt; Bindings."
+        }, 500);
+      }
+      if (url.searchParams.get('checkAuth') === '1' &amp;&amp; !isAuthorized(request, env, url)) {
+        return jsonResponse({
+          ok: false,
+          authOk: false,
+          message: "Invalid UPLOAD_TOKEN. Set Worker Secret Token in Admin Dashboard to MySecretUploadKey_2026_99x!"
+        }, 401);
+      }
+      return jsonResponse({
+        ok: true,
+        status: "Worker is LIVE &amp; R2 bucket is connected! Paste this Worker URL into your site's Admin Dashboard -&gt; Storage Settings.",
+        bucketBinding: env.bucket ? 'bucket' : 'BUCKET',
+        streaming: 'http206+hls',
+        multipart: true
+      });
+    }
+
+    if (!r2) {
+      return jsonResponse({ error: "R2 binding 'bucket' is not configured." }, 500);
+    }
+
+    // =========================================================================
+    // STREAMING DELIVERY: GET / HEAD (/stream/&lt;key&gt; or /object?key=&lt;key&gt;)
+    // =========================================================================
+    if ((request.method === 'GET' || request.method === 'HEAD') &amp;&amp; (path.startsWith('/stream/') || path === '/object')) {
+      const key = path.startsWith('/stream/')
+        ? path.slice('/stream/'.length).split('/').map(decodeURIComponent).join('/')
+        : (url.searchParams.get('key') || '');
+      if (!key) return jsonResponse({ error: 'Missing object key.' }, 400);
+
+      const isDownload = url.searchParams.get('download') === '1';
+      const rangeHeader = isDownload ? null : request.headers.get('Range');
+      const isHlsManifest = key.toLowerCase().endsWith('.m3u8');
+
+      // Check Cloudflare Edge Cache for small byte-range slices &amp; HLS segments
+      const cache = caches.default;
+      const cacheKeyUrl = new URL(request.url);
+      if (rangeHeader) cacheKeyUrl.searchParams.set('__r', rangeHeader);
+      const cacheReq = new Request(cacheKeyUrl.toString(), { method: 'GET' });
+
+      if (request.method === 'GET' &amp;&amp; !isDownload) {
+        const cached = await cache.match(cacheReq);
+        if (cached) return cached;
+      }
+
+      if (request.method === 'HEAD' || !rangeHeader) {
+        const obj = request.method === 'HEAD' ? await r2.head(key) : await r2.get(key);
+        if (!obj) return jsonResponse({ error: 'Video not found.' }, 404);
+
+        const contentType = obj.httpMetadata?.contentType || guessContentType(key);
+        const headers = new Headers({
+          ...CORS_HEADERS,
+          'Content-Type': contentType,
+          'Content-Length': String(obj.size),
+          'Accept-Ranges': 'bytes',
+          'ETag': obj.httpEtag,
+          'Cache-Control': isHlsManifest ? 'public, max-age=5' : 'public, max-age=31536000, immutable'
+        });
+        if (isDownload) {
+          const fname = key.split('/').pop() || 'video.mp4';
+          headers.set('Content-Disposition', `attachment; filename="${fname.replace(/"/g, '')}"`);
+        }
+
+        const resp = new Response(request.method === 'HEAD' ? null : obj.body, { status: 200, headers });
+        if (request.method === 'GET' &amp;&amp; !isDownload &amp;&amp; obj.size &lt;= 16 * 1024 * 1024) {
+          ctx.waitUntil(cache.put(cacheReq, resp.clone()));
+        }
+        return resp;
+      }
+
+      // Parse HTTP Range header (e.g. "bytes=0-" or "bytes=0-524287")
+      const meta = await r2.head(key);
+      if (!meta) return jsonResponse({ error: 'Video not found.' }, 404);
+      const total = meta.size;
+
+      const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+      if (!match) {
+        return new Response(null, {
+          status: 416,
+          headers: { ...CORS_HEADERS, 'Content-Range': `bytes */${total}` }
+        });
+      }
+
+      let start = match[1] ? parseInt(match[1], 10) : 0;
+      let end;
+      if (match[2]) {
+        end = Math.min(parseInt(match[2], 10), total - 1);
+      } else {
+        // Open-ended browser request ("bytes=0-"): serve small instant-start slice!
+        const chunkWindow = start === 0 ? INITIAL_CHUNK_BYTES : STREAM_CHUNK_BYTES;
+        end = Math.min(start + chunkWindow - 1, total - 1);
+      }
+
+      if (start &gt;= total || start &gt; end || start &lt; 0) {
+        return new Response(null, {
+          status: 416,
+          headers: { ...CORS_HEADERS, 'Content-Range': `bytes */${total}` }
+        });
+      }
+
+      const length = end - start + 1;
+      const sliceObj = await r2.get(key, { range: { offset: start, length } });
+      if (!sliceObj) return jsonResponse({ error: 'Range read failed.' }, 404);
+
+      const contentType = meta.httpMetadata?.contentType || guessContentType(key, 'video/mp4');
+      const resp = new Response(sliceObj.body, {
+        status: 206,
+        headers: {
+          ...CORS_HEADERS,
+          'Content-Type': contentType,
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Content-Length': String(length),
+          'Accept-Ranges': 'bytes',
+          'ETag': meta.httpEtag,
+          'Cache-Control': 'public, max-age=31536000, immutable'
+        }
+      });
+
+      if (length &lt;= 16 * 1024 * 1024) {
+        ctx.waitUntil(cache.put(cacheReq, resp.clone()));
+      }
+      return resp;
+    }
+
+    // =========================================================================
+    // ADMIN PROTECTED ENDPOINTS (Single Upload, Parallel Multipart &amp; Delete)
+    // =========================================================================
+    if (!isAuthorized(request, env, url)) {
+      return jsonResponse({ error: 'Unauthorized: invalid UPLOAD_TOKEN.' }, 401);
+    }
+
+    const key = url.searchParams.get('key') || '';
+    const contentType = url.searchParams.get('type') || guessContentType(key);
+
+    // 1. Direct single-chunk upload (small files / thumbnails / .m3u8)
+    if (request.method === 'PUT' &amp;&amp; path === '/upload') {
+      if (!key) return jsonResponse({ error: 'Missing key.' }, 400);
+      await r2.put(key, request.body, {
+        httpMetadata: {
+          contentType,
+          cacheControl: key.endsWith('.m3u8') ? 'public, max-age=5' : 'public, max-age=31536000, immutable'
+        }
+      });
+      return jsonResponse({ ok: true, key, url: buildPublicStreamUrl(url.origin, key) });
+    }
+
+    // 2. Create Parallel Multipart Upload
+    if (request.method === 'POST' &amp;&amp; path === '/mpu/create') {
+      if (!key) return jsonResponse({ error: 'Missing key.' }, 400);
+      const mpu = await r2.createMultipartUpload(key, {
+        httpMetadata: { contentType, cacheControl: 'public, max-age=31536000, immutable' }
+      });
+      return jsonResponse({ ok: true, key: mpu.key, uploadId: mpu.uploadId });
+    }
+
+    // 3. Upload Individual Chunk Part (supports concurrent parallel requests!)
+    if (request.method === 'PUT' &amp;&amp; path === '/mpu/part') {
+      const uploadId = url.searchParams.get('uploadId') || '';
+      const partNumber = parseInt(url.searchParams.get('partNumber') || '0', 10);
+      if (!key || !uploadId || partNumber &lt; 1) {
+        return jsonResponse({ error: 'Missing key, uploadId, or valid partNumber.' }, 400);
+      }
+      const mpu = r2.resumeMultipartUpload(key, uploadId);
+      const part = await mpu.uploadPart(partNumber, request.body);
+      return jsonResponse({ ok: true, partNumber: part.partNumber, etag: part.etag });
+    }
+
+    // 4. Complete Multipart Upload (sorts parts ascending by partNumber)
+    if (request.method === 'POST' &amp;&amp; path === '/mpu/complete') {
+      const uploadId = url.searchParams.get('uploadId') || '';
+      if (!key || !uploadId) return jsonResponse({ error: 'Missing key or uploadId.' }, 400);
+      const body = await request.json();
+      const sortedParts = (body.parts || [])
+        .map(p =&gt; ({ partNumber: Number(p.partNumber), etag: String(p.etag) }))
+        .sort((a, b) =&gt; a.partNumber - b.partNumber);
+      const mpu = r2.resumeMultipartUpload(key, uploadId);
+      await mpu.complete(sortedParts);
+      return jsonResponse({ ok: true, key, url: buildPublicStreamUrl(url.origin, key) });
+    }
+
+    // 5. Abort Multipart Upload on Cancel
+    if (request.method === 'POST' &amp;&amp; path === '/mpu/abort') {
+      const uploadId = url.searchParams.get('uploadId') || '';
+      if (key &amp;&amp; uploadId) {
+        const mpu = r2.resumeMultipartUpload(key, uploadId);
+        await mpu.abort().catch(() =&gt; {});
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    // 6. Delete Object
+    if (request.method === 'DELETE' &amp;&amp; path === '/object') {
+      if (key) await r2.delete(key);
+      return jsonResponse({ ok: true });
+    }
+
+    return jsonResponse({ error: 'Not found.' }, 404);
+  }
+};
+</pre>
+                    <div><button type="button" class="btn small" id="copyR2WorkerBtn">Copy Worker Code</button></div>
+                  </div>
+                </details>
               </div>
             </div>
 
@@ -604,7 +960,7 @@ details.adv-urls[open] summary{margin-bottom:12px}
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
-      return request.auth != null &amp;&amp; request.auth.token.email == '<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="3455505d465103040406745359555d581a575b59">[email&#160;protected]</a>';
+      return request.auth != null &amp;&amp; request.auth.token.email == '<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="0d6c69647f683a3d3d3f4d6a606c6461236e6260">[email&#160;protected]</a>';
     }
     match /videos/{id} {
       allow read: if true;
@@ -680,7 +1036,7 @@ const DEFAULT_UPLOAD_CONFIG = {
   uploadPreset: "",
   folder: "videos",
   workerUrl: "",
-  workerToken: ""
+  workerToken: "MySecretUploadKey_2026_99x!"
 };
 
 const $ = id => document.getElementById(id);
@@ -1491,10 +1847,13 @@ function renderCatalog() {
     return;
   }
 
+  UltraStream.preconnectOrigins(pageMatches.map(x => x.v));
   for (const { v } of pageMatches) {
     let a = el('a', 'card');
     const watchHref = getCleanPathname() + '?v=' + encodeURIComponent(v.id);
     a.href = watchHref;
+    a.addEventListener('pointerenter', () => UltraStream.warmFirstChunk(v), { passive: true });
+    a.addEventListener('touchstart', () => UltraStream.warmFirstChunk(v), { passive: true });
     a.addEventListener('click', e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       e.preventDefault();
@@ -1598,8 +1957,143 @@ function route(fromHistory = false) {
   }
 }
 
+// ============================================================================
+// ULTRASTREAM ENGINE: HLS (.m3u8/.ts) ADAPTIVE SEGMENTS + HTTP 206 BYTE-RANGE
+// INSTANT-START PRE-WARMING FOR ZERO-BUFFERING PLAYBACK
+// ============================================================================
+const UltraStream = (() => {
+  const preconnectedOrigins = new Set();
+  const warmedUrls = new Set();
+  const WARM_FIRST_BYTES = 262144; // 256 KiB initial byte-range warmup (moov + opening frames)
+
+  function isHlsUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return /\.m3u8(\?.*|#.*)?$/i.test(url) || /\/video\/upload\/[^/]*sp_(auto|hd|full_hd)/i.test(url);
+  }
+
+  function getPreferredStreamUrl(v) {
+    if (!v) return '';
+    return safeURL(v.hlsUrl) || safeURL(v.source) || safeURL(v.source720) || safeURL(v.source1080) || '';
+  }
+
+  function preconnectOrigins(videoList) {
+    for (const v of (videoList || [])) {
+      const candidates = [v.hlsUrl, v.source, v.source720, v.source1080];
+      for (const raw of candidates) {
+        const clean = safeURL(raw);
+        if (!clean) continue;
+        try {
+          const origin = new URL(clean).origin;
+          if (origin === location.origin || preconnectedOrigins.has(origin) || preconnectedOrigins.size >= 12) continue;
+          preconnectedOrigins.add(origin);
+          const link = document.createElement('link');
+          link.rel = 'preconnect';
+          link.href = origin;
+          link.crossOrigin = 'anonymous';
+          document.head.appendChild(link);
+        } catch {}
+      }
+    }
+  }
+
+  function warmFirstChunk(v) {
+    const targetUrl = getPreferredStreamUrl(v);
+    if (!targetUrl || warmedUrls.has(targetUrl)) return;
+    if (warmedUrls.size >= 24) {
+      const oldest = warmedUrls.values().next().value;
+      warmedUrls.delete(oldest);
+    }
+    warmedUrls.add(targetUrl);
+
+    // Preconnect host immediately
+    preconnectOrigins([v]);
+
+    // Warm edge cache & browser socket with small HLS manifest or 256 KB HTTP 206 Range request
+    if (isHlsUrl(targetUrl)) {
+      fetch(targetUrl, { method: 'GET', mode: 'cors', credentials: 'omit' }).catch(() => {});
+    } else {
+      fetch(targetUrl, {
+        method: 'GET',
+        headers: { 'Range': `bytes=0-${WARM_FIRST_BYTES - 1}` },
+        mode: 'cors',
+        credentials: 'omit'
+      }).catch(() => {});
+    }
+  }
+
+  function attachStream(player, streamUrl, fallbackMp4Url, onHlsLevels) {
+    let hlsInstance = null;
+    let fellBack = false;
+
+    const switchToFallbackMp4 = () => {
+      if (fellBack || !fallbackMp4Url || fallbackMp4Url === streamUrl) return false;
+      fellBack = true;
+      if (hlsInstance) { try { hlsInstance.destroy(); } catch {} hlsInstance = null; }
+      player.src = fallbackMp4Url;
+      player.load();
+      return true;
+    };
+
+    player.preload = 'auto';
+
+    if (isHlsUrl(streamUrl)) {
+      if (window.Hls && window.Hls.isSupported()) {
+        hlsInstance = new window.Hls({
+          enableWorker: true,
+          lowLatencyMode: false,
+          startFragPrefetch: true,
+          maxBufferLength: 16,
+          maxMaxBufferLength: 32,
+          maxBufferSize: 24 * 1000 * 1000,
+          backBufferLength: 20,
+          capLevelToPlayerSize: true,
+          startLevel: -1
+        });
+        hlsInstance.loadSource(streamUrl);
+        hlsInstance.attachMedia(player);
+        hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, (_, data) => {
+          if (typeof onHlsLevels === 'function' && data?.levels?.length > 1) {
+            onHlsLevels(hlsInstance, data.levels);
+          }
+        });
+        hlsInstance.on(window.Hls.Events.ERROR, (_, data) => {
+          if (!data?.fatal) return;
+          if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+            hlsInstance.recoverMediaError();
+          } else if (!switchToFallbackMp4()) {
+            hlsInstance.startLoad();
+          }
+        });
+      } else if (player.canPlayType('application/vnd.apple.mpegurl')) {
+        player.src = streamUrl;
+        player.addEventListener('error', () => { switchToFallbackMp4(); }, { once: true });
+      } else if (fallbackMp4Url) {
+        player.src = fallbackMp4Url;
+      } else {
+        player.src = streamUrl;
+      }
+    } else {
+      player.src = streamUrl;
+    }
+
+    return () => {
+      if (hlsInstance) {
+        try { hlsInstance.destroy(); } catch {}
+        hlsInstance = null;
+      }
+    };
+  }
+
+  return { isHlsUrl, getPreferredStreamUrl, preconnectOrigins, warmFirstChunk, attachStream };
+})();
+
 let activeSpatialCleanup = null;
+let activeStreamCleanup = null;
 function clearVideo() {
+  if (typeof activeStreamCleanup === 'function') {
+    try { activeStreamCleanup(); } catch {}
+    activeStreamCleanup = null;
+  }
   if (typeof activeSpatialCleanup === 'function') {
     try { activeSpatialCleanup(); } catch {}
     activeSpatialCleanup = null;
@@ -1776,7 +2270,7 @@ function renderVideo() {
     return;
   }
 
-  const sig = [v.source, v.source720, v.source1080, v.downloadUrl, sponsors[0]?.id || '', sponsors[0]?.url || ''].join('|');
+  const sig = [v.hlsUrl || '', v.source, v.source720, v.source1080, v.downloadUrl, sponsors[0]?.id || '', sponsors[0]?.url || ''].join('|');
   // If same video is already playing, update counts/text in place without resetting player!
   if (mountedVideoId === v.id && mountedVideoSig === sig && out.querySelector('video')) {
     currentVideo = v;
@@ -1796,14 +2290,22 @@ function renderVideo() {
   player.playsInline = true;
   player.setAttribute('playsinline', '');
   player.setAttribute('webkit-playsinline', '');
-  player.preload = 'metadata';
+  player.preload = 'auto';
   if (safeURL(v.thumbnail)) player.poster = safeURL(v.thumbnail);
-  const sources = [
-    { label: 'Default', url: safeURL(v.source) },
-    { label: '720p', url: safeURL(v.source720) },
-    { label: '1080p', url: safeURL(v.source1080) }
-  ].filter(x => x.url);
-  if (sources.length) player.src = sources[0].url;
+  const hlsStreamUrl = safeURL(v.hlsUrl) || (UltraStream.isHlsUrl(safeURL(v.source)) ? safeURL(v.source) : '');
+  const fallbackMp4 = (!UltraStream.isHlsUrl(safeURL(v.source)) && safeURL(v.source)) || safeURL(v.source720) || safeURL(v.source1080) || '';
+  const sources = [];
+  if (hlsStreamUrl) sources.push({ label: 'Auto (HLS)', url: hlsStreamUrl, isHls: true });
+  if (safeURL(v.source) && safeURL(v.source) !== hlsStreamUrl) sources.push({ label: hlsStreamUrl ? 'MP4 Direct' : 'Default', url: safeURL(v.source) });
+  if (safeURL(v.source720)) sources.push({ label: '720p', url: safeURL(v.source720) });
+  if (safeURL(v.source1080)) sources.push({ label: '1080p', url: safeURL(v.source1080) });
+
+  let populateDynamicHlsQuality = null;
+  if (sources.length) {
+    activeStreamCleanup = UltraStream.attachStream(player, sources[0].url, fallbackMp4, (hlsInst, levels) => {
+      if (typeof populateDynamicHlsQuality === 'function') populateDynamicHlsQuality(hlsInst, levels);
+    });
+  }
 
   const formatPlayerClock = sec => {
     if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -1815,7 +2317,9 @@ function renderVideo() {
   };
 
   const playerStage = el('div', 'player-stage');
-  playerStage.append(player);
+  const bufSpinner = el('div', 'classic-spinner');
+  bufSpinner.setAttribute('aria-hidden', 'true');
+  playerStage.append(player, bufSpinner);
 
   // Clean Center Play Button (shown only when paused)
   const PLAY_TRI_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8.4,5.2 19.6,12 8.4,18.8" fill="#ffffff"/></svg>';
@@ -1991,6 +2495,20 @@ function renderVideo() {
     playToggleBtn.innerHTML = playing ? BAR_PAUSE_SVG : BAR_PLAY_SVG;
     showControlsTemporarily();
   };
+  let bufferSpinnerTimer = null;
+  const clearBufSpinner = () => {
+    clearTimeout(bufferSpinnerTimer);
+    playerStage.classList.remove('is-buffering');
+  };
+  player.addEventListener('waiting', () => {
+    clearTimeout(bufferSpinnerTimer);
+    bufferSpinnerTimer = setTimeout(() => {
+      if (!player.paused && !player.ended) playerStage.classList.add('is-buffering');
+    }, 250);
+  });
+  player.addEventListener('playing', clearBufSpinner);
+  player.addEventListener('canplay', clearBufSpinner);
+  player.addEventListener('pause', clearBufSpinner);
   player.addEventListener('play', syncPlayState);
   player.addEventListener('pause', syncPlayState);
   player.addEventListener('ended', syncPlayState);
@@ -2096,27 +2614,53 @@ function renderVideo() {
   reactGroup.append(likeBtn, divider, unlikeBtn);
   toolbar.append(reactGroup);
 
-  if (sources.length > 1) {
-    let quality = el('select');
-    quality.id = 'watchQualitySelect';
-    quality.setAttribute('aria-label', 'Video quality');
-    for (let s of sources) {
-      let option = el('option', '', s.label);
-      option.value = s.url;
-      quality.append(option);
-    }
-    quality.addEventListener('change', () => {
-      let time = player.currentTime, playing = !player.paused, rate = player.playbackRate;
-      player.src = quality.value;
-      player.load();
-      player.addEventListener('loadedmetadata', () => {
-        if (Number.isFinite(time)) player.currentTime = Math.min(time, player.duration || time);
-        player.playbackRate = rate;
-        if (playing) player.play().catch(() => {});
-      }, { once: true });
-    });
-    toolbar.append(quality);
+  let quality = el('select');
+  quality.id = 'watchQualitySelect';
+  quality.setAttribute('aria-label', 'Video quality');
+  quality.hidden = sources.length <= 1;
+  let boundHls = null;
+  for (let s of sources) {
+    let option = el('option', '', s.label);
+    option.value = s.url;
+    quality.append(option);
   }
+  populateDynamicHlsQuality = (hlsInst, levels) => {
+    boundHls = hlsInst;
+    quality.replaceChildren();
+    const autoOpt = el('option', '', 'Auto (HLS)');
+    autoOpt.value = 'hls:-1';
+    quality.append(autoOpt);
+    levels.forEach((lvl, idx) => {
+      const label = lvl.height ? `${lvl.height}p HLS` : `Level ${idx + 1}`;
+      const opt = el('option', '', label);
+      opt.value = `hls:${idx}`;
+      quality.append(opt);
+    });
+    for (let s of sources) {
+      if (!s.isHls) {
+        const opt = el('option', '', s.label);
+        opt.value = s.url;
+        quality.append(opt);
+      }
+    }
+    quality.hidden = false;
+  };
+  quality.addEventListener('change', () => {
+    const val = quality.value;
+    if (val.startsWith('hls:') && boundHls) {
+      boundHls.currentLevel = parseInt(val.slice(4), 10);
+      return;
+    }
+    let time = player.currentTime, playing = !player.paused, rate = player.playbackRate;
+    if (typeof activeStreamCleanup === 'function') { activeStreamCleanup(); activeStreamCleanup = null; }
+    activeStreamCleanup = UltraStream.attachStream(player, val, fallbackMp4);
+    player.addEventListener('loadedmetadata', () => {
+      if (Number.isFinite(time)) player.currentTime = Math.min(time, player.duration || time);
+      player.playbackRate = rate;
+      if (playing) player.play().catch(() => {});
+    }, { once: true });
+  });
+  toolbar.append(quality);
 
   let speed = el('select');
   speed.id = 'watchSpeedSelect';
@@ -2217,7 +2761,7 @@ function renderVideo() {
   const dlHint = el('p', 'hint', unlockIds.has(v.id) ? 'Your direct download link is unlocked and ready.' : 'Tap Unlock Link below to reveal the direct video download.');
   box.append(dlHead, dlHint);
   let actions = el('div', 'toolbar');
-  let download = safeURL(v.downloadUrl) || safeURL(v.source);
+  let download = safeURL(v.downloadUrl) || fallbackMp4 || safeURL(v.source);
 
   if (unlockIds.has(v.id) || (!SmartlinkCap.canTrigger() && !sponsors.length)) {
     // Already unlocked or user has reached max 2 Smartlink clicks/hour: show direct download immediately
@@ -2764,13 +3308,17 @@ $('jumpStorageBtn').onclick = () => {
 $('storageConfigForm').onsubmit = async e => {
   e.preventDefault();
   if (!requireAdmin()) { message($('storageConfigStatus'), 'Sign in as admin first.'); return; }
+  const cleanTok = ($('r2WorkerToken').value || '').trim().replace(/^["']+|["']+$/g, '').trim() || DEFAULT_UPLOAD_CONFIG.workerToken;
+  const cleanUrl = ($('r2WorkerUrl').value || '').trim().replace(/\/+$/, '').replace(/\/(health|upload|object|stream)$/i, '');
+  $('r2WorkerUrl').value = cleanUrl;
+  $('r2WorkerToken').value = cleanTok;
   const next = {
     provider: $('uploadProvider').value,
     cloudName: $('cldCloudName').value.trim(),
     uploadPreset: $('cldUploadPreset').value.trim(),
     folder: $('cldFolder').value.trim() || 'videos',
-    workerUrl: $('r2WorkerUrl').value.trim().replace(/\/+$/, ''),
-    workerToken: $('r2WorkerToken').value.trim()
+    workerUrl: cleanUrl,
+    workerToken: cleanTok
   };
   if (next.provider === 'cloudinary' && (!next.cloudName || !next.uploadPreset)) {
     message($('storageConfigStatus'), 'Enter both your Cloudinary Cloud Name and Unsigned Upload Preset.');
@@ -2781,12 +3329,17 @@ $('storageConfigForm').onsubmit = async e => {
       message($('storageConfigStatus'), 'Enter a valid HTTPS Cloudflare Worker URL and secret token.');
       return;
     }
-    message($('storageConfigStatus'), 'Checking Cloudflare Worker connection…', true);
+    message($('storageConfigStatus'), 'Checking Cloudflare Worker & R2 bucket connection…', true);
     try {
-      const checkRes = await fetch(next.workerUrl + '/health');
+      const checkRes = await fetch(next.workerUrl + '/health?checkAuth=1', {
+        headers: {
+          'Authorization': 'Bearer ' + next.workerToken,
+          'X-Upload-Token': next.workerToken
+        }
+      });
       const checkJson = await checkRes.json().catch(() => null);
-      if (checkJson && checkJson.ok === false) {
-        message($('storageConfigStatus'), checkJson.message || 'Worker is missing BUCKET or UPLOAD_TOKEN binding.');
+      if (!checkRes.ok || (checkJson && checkJson.ok === false)) {
+        message($('storageConfigStatus'), (checkJson && (checkJson.message || checkJson.error)) || 'Worker check failed — verify R2 binding "bucket" (lowercase) and token.');
         return;
       }
     } catch (err) {
@@ -3009,34 +3562,259 @@ function autoExtractVideoFrame(file) {
 // ============================================================================
 // DIRECT CLOUD UPLOAD ENGINES (R2 WORKER, CLOUDINARY CHUNKED, FIREBASE STORAGE)
 // ============================================================================
-function updateProgressUI(stage, loaded, total) {
+// ============================================================================
+// ZERO-COPY BROWSER MP4 FASTSTART ('moov' ATOM RELOCATION TO BYTE 0)
+// Guarantees instant HTTP 206 byte-range playback without loading mdat into RAM
+// ============================================================================
+async function ensureMp4FastStart(file) {
+  try {
+    if (!file || file.size < 1024 || file.size > 4 * 1024 * 1024 * 1024) return file;
+    const isMp4Like = /\.(mp4|m4v|mov)$/i.test(file.name || '') || /video\/(mp4|quicktime|x-m4v)/i.test(file.type || '');
+    if (!isMp4Like) return file;
+
+    // 1. Scan only 16-byte top-level ISO-BMFF atom headers via zero-copy Blob.slice()
+    const atoms = [];
+    let offset = 0;
+    while (offset + 8 <= file.size && atoms.length < 64) {
+      const hdrBuf = await file.slice(offset, Math.min(offset + 16, file.size)).arrayBuffer();
+      const dv = new DataView(hdrBuf);
+      let size = dv.getUint32(0, false);
+      const type = String.fromCharCode(dv.getUint8(4), dv.getUint8(5), dv.getUint8(6), dv.getUint8(7));
+      if (size === 1) {
+        if (hdrBuf.byteLength < 16) return file;
+        const hi = dv.getUint32(8, false), lo = dv.getUint32(12, false);
+        size = hi * 4294967296 + lo;
+      } else if (size === 0) {
+        size = file.size - offset;
+      }
+      if (size < 8 || offset + size > file.size) return file;
+      atoms.push({ type, offset, size });
+      if (type === 'moof') return file; // Already fragmented MP4 — ready for instant streaming!
+      offset += size;
+    }
+
+    const moov = atoms.find(a => a.type === 'moov');
+    const mdat = atoms.find(a => a.type === 'mdat');
+    if (!moov || !mdat || moov.offset < mdat.offset) return file; // Already faststart!
+    if (moov.size > 32 * 1024 * 1024) return file; // Safety cap on moov RAM buffer
+
+    // 2. Read ONLY the compact 'moov' metadata box & shift stco/co64 chunk offsets by +moov.size
+    const moovBuf = await file.slice(moov.offset, moov.offset + moov.size).arrayBuffer();
+    const dv = new DataView(moovBuf);
+    const delta = moov.size;
+    const CONTAINERS = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl', 'edts', 'udta']);
+    let overflow = false;
+
+    const patchOffsets = (start, end) => {
+      let pos = start;
+      while (pos + 8 <= end && !overflow) {
+        let sz = dv.getUint32(pos, false);
+        const tp = String.fromCharCode(dv.getUint8(pos + 4), dv.getUint8(pos + 5), dv.getUint8(pos + 6), dv.getUint8(pos + 7));
+        let hdr = 8;
+        if (sz === 1) {
+          if (pos + 16 > end) break;
+          sz = dv.getUint32(pos + 8, false) * 4294967296 + dv.getUint32(pos + 12, false);
+          hdr = 16;
+        } else if (sz === 0) {
+          sz = end - pos;
+        }
+        if (sz < hdr || pos + sz > end) break;
+
+        if (CONTAINERS.has(tp)) {
+          patchOffsets(pos + hdr, pos + sz);
+        } else if (tp === 'stco') {
+          const count = dv.getUint32(pos + hdr + 4, false);
+          let entryPos = pos + hdr + 8;
+          for (let i = 0; i < count && entryPos + 4 <= pos + sz; i++, entryPos += 4) {
+            const oldVal = dv.getUint32(entryPos, false);
+            const nextVal = oldVal + delta;
+            if (nextVal > 0xFFFFFFFF) { overflow = true; break; }
+            dv.setUint32(entryPos, nextVal, false);
+          }
+        } else if (tp === 'co64') {
+          const count = dv.getUint32(pos + hdr + 4, false);
+          let entryPos = pos + hdr + 8;
+          for (let i = 0; i < count && entryPos + 8 <= pos + sz; i++, entryPos += 8) {
+            const hi = dv.getUint32(entryPos, false);
+            const lo = dv.getUint32(entryPos + 4, false);
+            const nextVal = hi * 4294967296 + lo + delta;
+            dv.setUint32(entryPos, Math.floor(nextVal / 4294967296), false);
+            dv.setUint32(entryPos + 4, nextVal >>> 0, false);
+          }
+        }
+        pos += sz;
+      }
+    };
+
+    patchOffsets(0, moovBuf.byteLength);
+    if (overflow) return file;
+
+    // 3. Assemble zero-copy faststart File ([ftyp...][patched moov][mdat...])
+    const parts = [
+      file.slice(0, mdat.offset),
+      new Uint8Array(moovBuf),
+      file.slice(mdat.offset, moov.offset)
+    ];
+    if (moov.offset + moov.size < file.size) {
+      parts.push(file.slice(moov.offset + moov.size));
+    }
+    return new File(parts, file.name, { type: file.type || 'video/mp4', lastModified: file.lastModified });
+  } catch {
+    return file;
+  }
+}
+
+// ============================================================================
+// PARALLEL MULTIPART CHUNKED UPLOAD ENGINE (CONCURRENT STREAMS + AUTO-RETRY)
+// ============================================================================
+let uploadSpeedState = { startMs: 0, lastMs: 0, lastBytes: 0, ewmaBps: 0 };
+
+function resetUploadTelemetry(totalChunks = 0) {
+  uploadSpeedState = { startMs: performance.now(), lastMs: performance.now(), lastBytes: 0, ewmaBps: 0 };
+  const grid = $('uploadChunkGrid');
+  if (grid) {
+    grid.replaceChildren();
+    if (totalChunks > 1) {
+      const displayCount = Math.min(totalChunks, 120);
+      for (let i = 0; i < displayCount; i++) {
+        const cell = el('span', 'chunk-cell');
+        cell.dataset.idx = String(i);
+        grid.append(cell);
+      }
+      grid.hidden = false;
+    } else {
+      grid.hidden = true;
+    }
+  }
+  if ($('uploadSpeedText')) $('uploadSpeedText').hidden = true;
+  if ($('uploadChunksMeta')) $('uploadChunksMeta').textContent = '';
+}
+
+function setChunkCellState(chunkIndex, totalChunks, state) {
+  const grid = $('uploadChunkGrid');
+  if (!grid || grid.hidden || !grid.children.length) return;
+  const mapped = Math.min(grid.children.length - 1, Math.floor((chunkIndex / Math.max(1, totalChunks)) * grid.children.length));
+  const cell = grid.children[mapped];
+  if (!cell) return;
+  cell.classList.remove('is-active', 'is-done', 'is-retry');
+  if (state) cell.classList.add(state);
+}
+
+function updateProgressUI(stage, loaded, total, extraMeta = '') {
   $('uploadProgressBox').hidden = false;
   $('uploadStageText').textContent = stage;
   const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
   $('uploadPercentText').textContent = pct + '%';
   $('uploadProgressBar').style.width = pct + '%';
   $('uploadBytesText').textContent = total > 0 ? `${formatMB(loaded)} / ${formatMB(total)}` : '';
+
+  const now = performance.now();
+  const dt = (now - uploadSpeedState.lastMs) / 1000;
+  if (total > 0 && loaded > uploadSpeedState.lastBytes && dt >= 0.18) {
+    const instBps = (loaded - uploadSpeedState.lastBytes) / dt;
+    uploadSpeedState.ewmaBps = uploadSpeedState.ewmaBps > 0
+      ? uploadSpeedState.ewmaBps * 0.65 + instBps * 0.35
+      : instBps;
+    uploadSpeedState.lastMs = now;
+    uploadSpeedState.lastBytes = loaded;
+  }
+
+  const speedEl = $('uploadSpeedText');
+  if (speedEl) {
+    if (uploadSpeedState.ewmaBps > 1024 && loaded < total) {
+      const mbps = (uploadSpeedState.ewmaBps / (1024 * 1024)).toFixed(1);
+      const remSec = Math.max(1, Math.ceil((total - loaded) / uploadSpeedState.ewmaBps));
+      const eta = remSec >= 60 ? `${Math.floor(remSec / 60)}m ${remSec % 60}s` : `${remSec}s`;
+      speedEl.textContent = `⚡ ${mbps} MB/s · ~${eta} left`;
+      speedEl.hidden = false;
+    } else if (loaded >= total && total > 0) {
+      speedEl.textContent = '✓ Complete';
+      speedEl.hidden = false;
+    }
+  }
+  if ($('uploadChunksMeta') && extraMeta) {
+    $('uploadChunksMeta').textContent = extraMeta;
+  }
 }
 
-function sendXhrRequest({ method, url, headers = {}, body, onProgress }) {
+function getMultipartSettings(fileSize) {
+  const concurrency = Math.min(8, Math.max(1, parseInt($('mpuConcurrency')?.value || '6', 10) || 6));
+  let chunkMB = Math.max(5, parseInt($('mpuChunkSizeMB')?.value || '8', 10) || 8);
+  // Respect R2/S3 max 10,000 parts & >= 5 MiB equal non-trailing part size
+  let chunkBytes = chunkMB * 1024 * 1024;
+  if (fileSize / chunkBytes > 9000) {
+    chunkBytes = Math.ceil(fileSize / 9000 / (1024 * 1024)) * 1024 * 1024;
+  }
+  return { concurrency, chunkBytes };
+}
+
+function sendXhrRequest({ method, url, headers = {}, body, onProgress, activeXhrSet, abortSignal }) {
   return new Promise((resolve, reject) => {
+    if (abortSignal?.aborted) return reject(new Error('Upload cancelled.'));
     const xhr = new XMLHttpRequest();
+    if (activeXhrSet) activeXhrSet.add(xhr);
+    const cleanup = () => { if (activeXhrSet) activeXhrSet.delete(xhr); };
+
     xhr.open(method, url, true);
     Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
     if (xhr.upload && onProgress) {
       xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded, e.total); };
     }
     xhr.onload = () => {
+      cleanup();
       let json = null;
       try { json = JSON.parse(xhr.responseText); } catch {}
-      if (xhr.status >= 200 && xhr.status < 300) resolve(json || {});
-      else reject(new Error(json?.error?.message || json?.error || `Upload failed (HTTP ${xhr.status})`));
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(json || {});
+      } else {
+        const err = new Error(json?.error?.message || json?.error || `Upload failed (HTTP ${xhr.status})`);
+        err.status = xhr.status;
+        reject(err);
+      }
     };
-    xhr.onerror = () => reject(new Error('Network error during upload. Check your internet connection or CORS settings.'));
-    xhr.onabort = () => reject(new Error('Upload cancelled.'));
-    activeCancelUpload = () => xhr.abort();
+    xhr.onerror = () => {
+      cleanup();
+      const err = new Error('Network error during chunk upload.');
+      err.retryable = true;
+      reject(err);
+    };
+    xhr.onabort = () => {
+      cleanup();
+      reject(new Error('Upload cancelled.'));
+    };
+    if (!activeXhrSet) activeCancelUpload = () => xhr.abort();
     xhr.send(body);
   });
+}
+
+async function sendChunkWithRetry(opts, maxAttempts = 4, onRetry) {
+  let attempt = 0;
+  while (true) {
+    attempt++;
+    try {
+      return await sendXhrRequest(opts);
+    } catch (err) {
+      if (opts.abortSignal?.aborted || err.message === 'Upload cancelled.') throw err;
+      const isRetryable = err.retryable || !err.status || err.status === 408 || err.status === 429 || err.status >= 500;
+      if (!isRetryable || attempt >= maxAttempts) throw err;
+      if (onRetry) onRetry(attempt);
+      await new Promise(r => setTimeout(r, 350 * Math.pow(2, attempt - 1)));
+    }
+  }
+}
+
+async function runParallelPool(totalItems, concurrency, workerFn) {
+  let nextIdx = 0;
+  const results = new Array(totalItems);
+  const runners = Array.from({ length: Math.min(concurrency, totalItems) }, async () => {
+    while (true) {
+      const idx = nextIdx++;
+      if (idx >= totalItems) break;
+      results[idx] = await workerFn(idx);
+    }
+  });
+  await Promise.all(runners);
+  return results;
 }
 
 async function uploadToCloudinary(fileOrBlob, resourceType, fileName, stageLabel) {
@@ -3044,102 +3822,215 @@ async function uploadToCloudinary(fileOrBlob, resourceType, fileName, stageLabel
   const preset = uploadConfig.uploadPreset.trim();
   const folder = (uploadConfig.folder || '').trim();
   const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`;
-  const CHUNK_SIZE = 10 * 1024 * 1024;
+  const { concurrency, chunkBytes } = getMultipartSettings(fileOrBlob.size);
+  const CHUNK_SIZE = Math.max(6 * 1024 * 1024, chunkBytes); // Cloudinary requires >= 5 MB non-final chunks
   const total = fileOrBlob.size;
 
-  if (total <= CHUNK_SIZE) {
+  const activeXhrs = new Set();
+  const abortState = { aborted: false };
+  activeCancelUpload = () => {
+    abortState.aborted = true;
+    activeXhrs.forEach(x => { try { x.abort(); } catch {} });
+    activeXhrs.clear();
+  };
+
+  if (total <= CHUNK_SIZE || resourceType !== 'video') {
+    resetUploadTelemetry(1);
     const fd = new FormData();
     fd.append('file', fileOrBlob, fileName);
     fd.append('upload_preset', preset);
     if (folder) fd.append('folder', folder);
-    return await sendXhrRequest({
+    return await sendChunkWithRetry({
       method: 'POST',
       url: endpoint,
       body: fd,
-      onProgress: loaded => updateProgressUI(stageLabel, loaded, total)
+      activeXhrSet: activeXhrs,
+      abortSignal: abortState,
+      onProgress: loaded => updateProgressUI(stageLabel, loaded, total, 'Direct single-stream upload')
     });
   }
 
+  // Parallel Chunked Upload for Cloudinary: upload chunks 0..N-2 concurrently, then finalize with chunk N-1
+  const numChunks = Math.ceil(total / CHUNK_SIZE);
+  const parConcurrency = Math.min(4, concurrency);
+  resetUploadTelemetry(numChunks);
   const uniqueId = 'kl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-  let lastResult = null;
-  for (let start = 0; start < total; start += CHUNK_SIZE) {
+  const chunkLoaded = new Float64Array(numChunks);
+  let completedChunks = 0;
+
+  const reportProgress = () => {
+    let sum = 0;
+    for (let i = 0; i < numChunks; i++) sum += chunkLoaded[i];
+    updateProgressUI(stageLabel, sum, total, `Chunks ${completedChunks}/${numChunks} · ${parConcurrency}× parallel`);
+  };
+
+  const uploadSingleRangeChunk = async idx => {
+    const start = idx * CHUNK_SIZE;
     const end = Math.min(start + CHUNK_SIZE, total);
     const chunk = fileOrBlob.slice(start, end);
-    const fd = new FormData();
-    fd.append('file', chunk, fileName);
-    fd.append('upload_preset', preset);
-    if (folder) fd.append('folder', folder);
-    lastResult = await sendXhrRequest({
+    setChunkCellState(idx, numChunks, 'is-active');
+    const res = await sendChunkWithRetry({
       method: 'POST',
       url: endpoint,
       headers: {
         'X-Unique-Upload-Id': uniqueId,
         'Content-Range': `bytes ${start}-${end - 1}/${total}`
       },
-      body: fd,
-      onProgress: chunkLoaded => updateProgressUI(stageLabel, start + chunkLoaded, total)
+      body: (() => {
+        const fd = new FormData();
+        fd.append('file', chunk, fileName);
+        fd.append('upload_preset', preset);
+        if (folder) fd.append('folder', folder);
+        return fd;
+      })(),
+      activeXhrSet: activeXhrs,
+      abortSignal: abortState,
+      onProgress: loaded => {
+        chunkLoaded[idx] = loaded;
+        reportProgress();
+      }
+    }, 4, () => {
+      chunkLoaded[idx] = 0;
+      setChunkCellState(idx, numChunks, 'is-retry');
     });
+    chunkLoaded[idx] = end - start;
+    completedChunks++;
+    setChunkCellState(idx, numChunks, 'is-done');
+    reportProgress();
+    return res;
+  };
+
+  if (numChunks > 1) {
+    await runParallelPool(numChunks - 1, parConcurrency, uploadSingleRangeChunk);
   }
-  return lastResult;
+  return await uploadSingleRangeChunk(numChunks - 1);
 }
 
 async function uploadToR2Worker(fileOrBlob, folderPrefix, fileName, stageLabel) {
-  const base = uploadConfig.workerUrl.replace(/\/+$/, '');
-  const authHeader = { 'Authorization': 'Bearer ' + uploadConfig.workerToken };
+  const base = uploadConfig.workerUrl.trim().replace(/\/+$/, '').replace(/\/(health|upload|object|stream)$/i, '');
+  const cleanTok = (uploadConfig.workerToken || DEFAULT_UPLOAD_CONFIG.workerToken).trim().replace(/^["']+|["']+$/g, '').trim();
+  const authHeader = {
+    'Authorization': 'Bearer ' + cleanTok,
+    'X-Upload-Token': cleanTok
+  };
   const safeName = fileName.replace(/[^a-zA-Z0-9._-]+/g, '_');
   const key = `${folderPrefix}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${safeName}`;
   const contentType = fileOrBlob.type || (folderPrefix === 'videos' ? 'video/mp4' : 'image/jpeg');
-  const PART_SIZE = 20 * 1024 * 1024;
+  const { concurrency, chunkBytes: PART_SIZE } = getMultipartSettings(fileOrBlob.size);
+  const total = fileOrBlob.size;
 
-  if (fileOrBlob.size <= 50 * 1024 * 1024) {
-    const res = await sendXhrRequest({
+  const activeXhrs = new Set();
+  const abortState = { aborted: false, uploadId: '' };
+  activeCancelUpload = () => {
+    abortState.aborted = true;
+    activeXhrs.forEach(x => { try { x.abort(); } catch {} });
+    activeXhrs.clear();
+    if (abortState.uploadId) {
+      fetch(`${base}/mpu/abort?key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(abortState.uploadId)}`, {
+        method: 'POST',
+        headers: authHeader
+      }).catch(() => {});
+    }
+  };
+
+  // Small files (thumbnails or videos <= 1 chunk) upload in a single fast request
+  if (total <= PART_SIZE || folderPrefix !== 'videos') {
+    resetUploadTelemetry(1);
+    const res = await sendChunkWithRetry({
       method: 'PUT',
       url: `${base}/upload?key=${encodeURIComponent(key)}&type=${encodeURIComponent(contentType)}`,
       headers: { ...authHeader, 'Content-Type': contentType },
       body: fileOrBlob,
-      onProgress: loaded => updateProgressUI(stageLabel, loaded, fileOrBlob.size)
+      activeXhrSet: activeXhrs,
+      abortSignal: abortState,
+      onProgress: loaded => updateProgressUI(stageLabel, loaded, total, 'Direct high-speed upload')
     });
     return { url: res.url, r2Key: key };
   }
 
-  const init = await sendXhrRequest({
+  // Parallel S3/R2 Multipart Upload across N concurrent streams!
+  const numParts = Math.ceil(total / PART_SIZE);
+  resetUploadTelemetry(numParts);
+  updateProgressUI('Initializing parallel multipart upload…', 0, total, `${numParts} chunks × ${Math.round(PART_SIZE / (1024 * 1024))} MB · ${concurrency}× parallel`);
+
+  const init = await sendChunkWithRetry({
     method: 'POST',
     url: `${base}/mpu/create?key=${encodeURIComponent(key)}&type=${encodeURIComponent(contentType)}`,
-    headers: authHeader
+    headers: authHeader,
+    activeXhrSet: activeXhrs,
+    abortSignal: abortState
   });
-  const parts = [];
-  let partNumber = 1;
-  for (let start = 0; start < fileOrBlob.size; start += PART_SIZE) {
-    const end = Math.min(start + PART_SIZE, fileOrBlob.size);
-    const partRes = await sendXhrRequest({
+  abortState.uploadId = init.uploadId;
+
+  const partLoaded = new Float64Array(numParts);
+  let completedParts = 0;
+
+  const reportMultipartProgress = () => {
+    let sum = 0;
+    for (let i = 0; i < numParts; i++) sum += partLoaded[i];
+    updateProgressUI(stageLabel, sum, total, `Chunks ${completedParts}/${numParts} · ${concurrency}× parallel streams`);
+  };
+
+  const uploadedParts = await runParallelPool(numParts, concurrency, async idx => {
+    const partNumber = idx + 1;
+    const start = idx * PART_SIZE;
+    const end = Math.min(start + PART_SIZE, total);
+    const slice = fileOrBlob.slice(start, end);
+    setChunkCellState(idx, numParts, 'is-active');
+
+    const partRes = await sendChunkWithRetry({
       method: 'PUT',
       url: `${base}/mpu/part?key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(init.uploadId)}&partNumber=${partNumber}`,
       headers: authHeader,
-      body: fileOrBlob.slice(start, end),
-      onProgress: chunkLoaded => updateProgressUI(stageLabel, start + chunkLoaded, fileOrBlob.size)
+      body: slice,
+      activeXhrSet: activeXhrs,
+      abortSignal: abortState,
+      onProgress: loaded => {
+        partLoaded[idx] = loaded;
+        reportMultipartProgress();
+      }
+    }, 4, () => {
+      partLoaded[idx] = 0;
+      setChunkCellState(idx, numParts, 'is-retry');
     });
-    parts.push({ partNumber, etag: partRes.etag });
-    partNumber++;
-  }
-  const done = await sendXhrRequest({
+
+    partLoaded[idx] = end - start;
+    completedParts++;
+    setChunkCellState(idx, numParts, 'is-done');
+    reportMultipartProgress();
+    return { partNumber, etag: partRes.etag };
+  });
+
+  // Sort parts ascending by partNumber before completing R2 multipart upload
+  uploadedParts.sort((a, b) => a.partNumber - b.partNumber);
+  updateProgressUI('Assembling video chunks on edge storage…', total, total, `Finalizing ${numParts} chunks…`);
+
+  const done = await sendChunkWithRetry({
     method: 'POST',
     url: `${base}/mpu/complete?key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(init.uploadId)}`,
     headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ parts })
+    body: JSON.stringify({ parts: uploadedParts }),
+    activeXhrSet: activeXhrs,
+    abortSignal: abortState
   });
+  abortState.uploadId = '';
   return { url: done.url, r2Key: key };
 }
 
 function uploadToFirebaseStorage(fileOrBlob, folderPrefix, fileName, stageLabel) {
   if (!storage) throw new Error('Firebase Storage is not initialized. Check storageBucket in firebaseConfig.');
+  resetUploadTelemetry(1);
   const safeName = fileName.replace(/[^a-zA-Z0-9._-]+/g, '_');
   const storagePath = `${folderPrefix}/${Date.now()}_${safeName}`;
   const ref = storage.ref(storagePath);
-  const task = ref.put(fileOrBlob, { contentType: fileOrBlob.type || undefined });
+  const task = ref.put(fileOrBlob, {
+    contentType: fileOrBlob.type || undefined,
+    cacheControl: 'public, max-age=31536000, immutable'
+  });
   return new Promise((resolve, reject) => {
     activeCancelUpload = () => task.cancel();
     task.on('state_changed',
-      snap => updateProgressUI(stageLabel, snap.bytesTransferred, snap.totalBytes),
+      snap => updateProgressUI(stageLabel, snap.bytesTransferred, snap.totalBytes, 'Resumable stream upload'),
       err => {
         if (err.code === 'storage/canceled') reject(new Error('Upload cancelled.'));
         else reject(new Error(err.message));
@@ -3152,12 +4043,17 @@ function uploadToFirebaseStorage(fileOrBlob, folderPrefix, fileName, stageLabel)
   });
 }
 
-async function performDirectUpload(videoFile, customThumbBlob) {
+async function performDirectUpload(rawVideoFile, customThumbBlob) {
   const provider = uploadConfig.provider;
-  let result = { source: '', thumbnail: '', downloadUrl: '', durationSeconds: selectedVideoDuration || 0, storageProvider: provider, storagePath: '', thumbStoragePath: '', r2Key: '', thumbR2Key: '' };
+  let result = { source: '', hlsUrl: '', thumbnail: '', downloadUrl: '', durationSeconds: selectedVideoDuration || 0, storageProvider: provider, storagePath: '', thumbStoragePath: '', r2Key: '', thumbR2Key: '' };
+
+  // Relocate MP4 'moov' atom to byte 0 (zero-copy) so HTTP 206 byte-range playback starts in <50ms!
+  resetUploadTelemetry(0);
+  updateProgressUI('Optimizing video for instant zero-buffer streaming…', 0, rawVideoFile.size, 'Checking MP4 faststart index…');
+  const videoFile = await ensureMp4FastStart(rawVideoFile);
 
   if (provider === 'cloudinary') {
-    const vidRes = await uploadToCloudinary(videoFile, 'video', videoFile.name, 'Uploading video to Cloudinary…');
+    const vidRes = await uploadToCloudinary(videoFile, 'video', videoFile.name, 'Uploading video chunks to Cloudinary…');
     const secureUrl = vidRes.secure_url;
     if (!secureUrl) throw new Error('Cloudinary did not return a video URL.');
     if (!result.durationSeconds && Number.isFinite(vidRes.duration)) result.durationSeconds = Math.round(vidRes.duration);
@@ -3165,6 +4061,10 @@ async function performDirectUpload(videoFile, customThumbBlob) {
     result.source = ['mp4', 'webm', 'mov', 'ogv'].includes(fmt)
       ? secureUrl
       : secureUrl.replace(/\.[^./?#]+(\?.*)?$/, '.mp4');
+    // Automatically generate Cloudinary HLS (.m3u8 / .ts chunks) adaptive stream URL!
+    if (secureUrl.includes('/video/upload/')) {
+      result.hlsUrl = secureUrl.replace('/video/upload/', '/video/upload/sp_auto/').replace(/\.[^./?#]+(\?.*)?$/, '.m3u8');
+    }
     result.downloadUrl = secureUrl.includes('/video/upload/')
       ? secureUrl.replace('/video/upload/', '/video/upload/fl_attachment/')
       : result.source;
@@ -3180,18 +4080,16 @@ async function performDirectUpload(videoFile, customThumbBlob) {
     return result;
   }
 
-  let thumbBlobToUpload = customThumbBlob;
-  if (!thumbBlobToUpload) {
-    updateProgressUI('Generating video thumbnail…', 0, 1);
-    thumbBlobToUpload = await autoExtractVideoFrame(videoFile);
-    if (!result.durationSeconds && selectedVideoDuration) result.durationSeconds = selectedVideoDuration;
-  }
+  // Extract auto-thumbnail in parallel while preparing upload if needed
+  let thumbPromise = customThumbBlob ? Promise.resolve(customThumbBlob) : autoExtractVideoFrame(rawVideoFile);
 
   if (provider === 'r2_worker') {
-    const vidOut = await uploadToR2Worker(videoFile, 'videos', videoFile.name, 'Uploading video to Cloudflare R2…');
+    const vidOut = await uploadToR2Worker(videoFile, 'videos', videoFile.name, 'Uploading parallel chunks to Cloudflare R2…');
     result.source = vidOut.url;
     result.downloadUrl = vidOut.url + (vidOut.url.includes('?') ? '&' : '?') + 'download=1';
     result.r2Key = vidOut.r2Key;
+    const thumbBlobToUpload = await thumbPromise;
+    if (!result.durationSeconds && selectedVideoDuration) result.durationSeconds = selectedVideoDuration;
     if (thumbBlobToUpload) {
       const thOut = await uploadToR2Worker(thumbBlobToUpload, 'thumbnails', selectedThumbName || 'thumb.jpg', 'Uploading thumbnail…');
       result.thumbnail = thOut.url;
@@ -3205,6 +4103,8 @@ async function performDirectUpload(videoFile, customThumbBlob) {
     result.source = vidOut.url;
     result.downloadUrl = vidOut.url;
     result.storagePath = vidOut.storagePath;
+    const thumbBlobToUpload = await thumbPromise;
+    if (!result.durationSeconds && selectedVideoDuration) result.durationSeconds = selectedVideoDuration;
     if (thumbBlobToUpload) {
       const thOut = await uploadToFirebaseStorage(thumbBlobToUpload, 'thumbnails', selectedThumbName || 'thumb.jpg', 'Uploading thumbnail…');
       result.thumbnail = thOut.url;
@@ -3219,6 +4119,17 @@ async function performDirectUpload(videoFile, customThumbBlob) {
 $('cancelUploadBtn').onclick = () => {
   if (activeCancelUpload) activeCancelUpload();
 };
+
+if ($('copyR2WorkerBtn')) {
+  $('copyR2WorkerBtn').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('r2WorkerCodeSnippet').textContent);
+      toast('Cloudflare R2 Worker code copied!');
+    } catch {
+      toast('Select and copy the Worker code manually.');
+    }
+  };
+}
 
 // ============================================================================
 // ADMIN CRUD: PUBLISH, EDIT & DELETE VIDEOS / SPONSORS / FEEDBACK
@@ -3250,9 +4161,11 @@ function startEditVideo(v) {
   $('thumbnail').value = v.thumbnail || '';
   $('manualDuration').value = formatDuration(v.durationSeconds);
   $('source').value = v.source || '';
+  if ($('hlsUrl')) $('hlsUrl').value = v.hlsUrl || '';
   $('source720').value = v.source720 || '';
   $('source1080').value = v.source1080 || '';
   $('downloadUrl').value = v.downloadUrl || '';
+  if ($('upHlsUrl')) $('upHlsUrl').value = v.hlsUrl || '';
   $('upSource720').value = v.source720 || '';
   $('upSource1080').value = v.source1080 || '';
   $('upDownloadUrl').value = v.downloadUrl || '';
@@ -3279,6 +4192,7 @@ $('videoForm').onsubmit = async e => {
     tags: $('tags').value.trim(),
     thumbnail: '',
     source: '',
+    hlsUrl: '',
     source720: '',
     source1080: '',
     downloadUrl: '',
@@ -3291,10 +4205,11 @@ $('videoForm').onsubmit = async e => {
         message($('videoFormStatus'), 'Please select a video file to upload (or switch to "Paste Video URL").');
         return;
       }
+      const customHls = ($('upHlsUrl')?.value || '').trim();
       data.source720 = $('upSource720').value.trim();
       data.source1080 = $('upSource1080').value.trim();
       const customDl = $('upDownloadUrl').value.trim();
-      if (['source720', 'source1080'].some(k => data[k] && !safeURL(data[k])) || (customDl && !safeURL(customDl))) {
+      if (['source720', 'source1080'].some(k => data[k] && !safeURL(data[k])) || (customDl && !safeURL(customDl)) || (customHls && !safeURL(customHls))) {
         message($('videoFormStatus'), 'Optional quality/download URLs must be valid HTTP(S) links.');
         return;
       }
@@ -3310,6 +4225,7 @@ $('videoForm').onsubmit = async e => {
         message($('videoFormStatus'), '');
         const uploaded = await performDirectUpload(selectedVideoFile, selectedThumbBlob);
         data.source = uploaded.source;
+        data.hlsUrl = customHls || uploaded.hlsUrl || '';
         data.thumbnail = uploaded.thumbnail;
         data.downloadUrl = customDl || uploaded.downloadUrl || uploaded.source;
         data.durationSeconds = uploaded.durationSeconds || selectedVideoDuration || data.durationSeconds;
@@ -3320,6 +4236,7 @@ $('videoForm').onsubmit = async e => {
         if (uploaded.thumbR2Key) data.thumbR2Key = uploaded.thumbR2Key;
       } else if (editingVideoId) {
         data.source = existingVid.source || '';
+        data.hlsUrl = customHls || existingVid.hlsUrl || '';
         data.thumbnail = existingVid.thumbnail || '';
         data.downloadUrl = customDl || existingVid.downloadUrl || existingVid.source || '';
         if (selectedThumbBlob) {
@@ -3341,11 +4258,12 @@ $('videoForm').onsubmit = async e => {
     } else {
       data.thumbnail = $('thumbnail').value.trim();
       data.source = $('source').value.trim();
+      data.hlsUrl = ($('hlsUrl')?.value || '').trim() || (UltraStream.isHlsUrl(data.source) ? data.source : '');
       data.source720 = $('source720').value.trim();
       data.source1080 = $('source1080').value.trim();
       data.downloadUrl = $('downloadUrl').value.trim();
-      if (!safeURL(data.source) || ['thumbnail', 'source720', 'source1080', 'downloadUrl'].some(k => data[k] && !safeURL(data[k]))) {
-        message($('videoFormStatus'), 'Please provide a valid HTTPS Video URL (and valid optional URLs).');
+      if (!safeURL(data.source) || ['thumbnail', 'hlsUrl', 'source720', 'source1080', 'downloadUrl'].some(k => data[k] && !safeURL(data[k]))) {
+        message($('videoFormStatus'), 'Please provide a valid HTTPS Video / HLS URL (and valid optional URLs).');
         return;
       }
       const typedDur = parseDurationInput($('manualDuration').value);
@@ -3511,7 +4429,12 @@ function watchAdmin() {
 
   unsubs.push(db.collection('settings').doc('uploader').onSnapshot(doc => {
     if (doc.exists) {
-      uploadConfig = { ...DEFAULT_UPLOAD_CONFIG, ...doc.data() };
+      const savedCfg = doc.data() || {};
+      uploadConfig = {
+        ...DEFAULT_UPLOAD_CONFIG,
+        ...savedCfg,
+        workerToken: savedCfg.workerToken || DEFAULT_UPLOAD_CONFIG.workerToken
+      };
       applyUploadConfigToForm();
     }
   }, err => console.warn('Uploader settings notice:', err.message)));
@@ -3722,4 +4645,4 @@ function start() {
 
 document.addEventListener('DOMContentLoaded', start);
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66353fc981b86eb',t:'MTc5NjY0NDM4Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66353fc981b86eb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6639f2e8cc77589',t:'MTc5NjY0NzQ2Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6639f2e8cc77589',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
